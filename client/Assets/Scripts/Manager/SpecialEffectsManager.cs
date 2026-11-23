@@ -28,7 +28,7 @@ namespace Assets.Scripts.Manager
         }
         private void ShowSpecialEffectInfo(SpecialEffectData data, Vector2 pos, float delayTime)
         {
-            UIManager.Instance.ShowUI<UISpecialEffectInfoPanel>("UISpecialEffectInfoPanel", (ui) =>
+            UIManager.Instance.ShowUI<UISpecialEffectInfoPanelBase>("UISpecialEffectInfoPanel", (ui) =>
             {
                 ui.ShowUp(data, pos, delayTime);
             });

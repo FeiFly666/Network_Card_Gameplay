@@ -1,6 +1,5 @@
 ﻿using Assets.Scripts.Manager;
 using Assets.Scripts.Service;
-using Assets.Scripts.UI.Main;
 using NetMessage;
 using System.Collections;
 using System.Collections.Generic;
@@ -43,6 +42,8 @@ namespace Assets.Scripts.UI.Friend
         {
             searchButton.onClick.RemoveAllListeners();
             searchButton.onClick.AddListener(SendSearchRequest);
+
+            FriendManager.Instance.OnFriendDataClear += ClearData;
         }
 
         public override void OnOpen()
@@ -175,6 +176,28 @@ namespace Assets.Scripts.UI.Friend
             }
             searchInfoItems.Clear();
         }
+        private void ClearFriend()
+        {
+            foreach(var item in friendInfoItems)
+            {
+                Destroy(item.Value.gameObject);
+            }
+            friendInfoItems.Clear();
+        }
+        private void ClearRequest()
+        {
+            foreach(var item in  requestInfoItems)
+            {
+                Destroy(item.Value.gameObject);
+            }
+            requestInfoItems.Clear();
+        }
+        private void ClearData()
+        {
+            ClearFriend();
+            ClearRequest();
+            ClearSearchInfos();
+        }
         public override void OnClose()
         {
             base.OnClose();
@@ -189,6 +212,10 @@ namespace Assets.Scripts.UI.Friend
 
             searchInput.text = string.Empty;
             ClearSearchInfos();
+        }
+        private void OnDestroy()
+        {
+            FriendManager.Instance.OnFriendDataClear -= ClearData;
         }
     }
 }

@@ -154,6 +154,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_maxRetryTime: 5
   m_maxDownloadCount: 5
+  currentSchemaID: 2
   originProgressBox: {fileID: 2873148717393574581}
   updateProgressBox: {fileID: 0}
 --- !u!4 &345637102
@@ -729,7 +730,7 @@ MonoBehaviour:
   m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 1920, y: 1080}
+  m_ReferenceResolution: {x: 1920, y: 1200}
   m_ScreenMatchMode: 0
   m_MatchWidthOrHeight: 0.5
   m_PhysicalUnit: 3

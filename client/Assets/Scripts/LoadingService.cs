@@ -26,6 +26,8 @@ namespace Assets.Scripts
         [SerializeField] public bool onlineHotUpdate = false;
 
         [SerializeField] public string ServerIP => isRelease ? "49.233.150.200" : "127.0.0.1";
+
+        private bool isExitBoxShow = false;
         private void Awake()
         {
             if(Instance == null)
@@ -83,13 +85,15 @@ namespace Assets.Scripts
             MessageDispatcher.Instance.Update();
 
 #if !UnityEdior
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape) && !isExitBoxShow)
             {
                 MessageBox.Show(UI.Common.MessageType.Warning, "确认退出游戏吗？", () =>
                 {
                     NetClient.Instance.Close(true);
                     Application.Quit();
-                }, () => { });
+                    isExitBoxShow = false;
+                }, () => { isExitBoxShow = false;  });
+                isExitBoxShow = true;
             }
 #endif
 

@@ -1,6 +1,7 @@
 ﻿using Assets.Scripts.Manager;
 using Assets.Scripts.Service;
 using Assets.Scripts.Util;
+using Common.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,16 +30,7 @@ namespace Assets.Scripts.UI.Main
         }
         private void Start()
         {
-            if(!PlayerInfoManager.Instance.hasSetNickname)
-            {
-                InputFieldBox.Show("请输入昵称，如取消则将ID设置为昵称，后续可修改", (nickname) =>
-                {
-                    PlayerInfoManager.Instance.SendNewNickname(nickname);
-                },()=>
-                {
-                    PlayerInfoManager.Instance.SendNewNickname(PlayerInfoManager.Instance.userID);
-                });
-            }
+
         }
 
         private void SendMatch()
@@ -48,7 +40,18 @@ namespace Assets.Scripts.UI.Main
 
         private void OnPlayerEnterScene()
         {
-            if(PlayerInfoManager.Instance.hasSetNickname)
+            if (!PlayerInfoManager.Instance.hasSetNickname)
+            {
+                playerID.text = PlayerInfoManager.Instance.userID;
+                InputFieldBox.Show("请输入昵称，如取消则将ID设置为昵称，后续可修改", (nickname) =>
+                {
+                    PlayerInfoManager.Instance.SendNewNickname(nickname);
+                }, () =>
+                {
+                    PlayerInfoManager.Instance.SendNewNickname(PlayerInfoManager.Instance.userID);
+                });
+            }
+            else
                 playerID.text = PlayerInfoManager.Instance.nickname;
         }
         private void OnDisable()

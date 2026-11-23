@@ -10,7 +10,7 @@ using Assets.ObjectPool;
 
 namespace Assets.Scripts.UI.Characters
 {
-    public class UICharacterValue : MonoBehaviour, IPoolable
+    public class UICharacterValue : UICharacterValueBase, IPoolable
     {
         [SerializeField] private TMP_Text hp;
         [SerializeField] private TMP_Text defense;
@@ -28,7 +28,7 @@ namespace Assets.Scripts.UI.Characters
                 gameObject.SetActive(true);
             }
         }
-        public void SetOwner(BattleCharacter owner)
+        public override void SetOwner(BattleCharacter owner)
         {
             this.owner = owner;
 
@@ -47,7 +47,7 @@ namespace Assets.Scripts.UI.Characters
             hp.text = owner.character.CurHP.ToString();
             defense.text = owner.character.CurDEF.ToString();
         }
-        public void ClearOwner()
+        public override void ClearOwner()
         {
             if (owner == null) return;
 

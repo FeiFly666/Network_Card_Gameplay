@@ -20,6 +20,7 @@ namespace Assets.Scripts.Manager
         public Action<long> OnRemoveRequest;
 
         public Action<PlayerSearchInfo> OnUpdateSearchedInfo;
+        public Action OnFriendDataClear;
         public void Init()
         {
 
@@ -95,6 +96,12 @@ namespace Assets.Scripts.Manager
         public void UpdateSearchInfo(PlayerSearchInfo info)
         {
             OnUpdateSearchedInfo?.Invoke(info);
+        }
+        public void ClearFriendData()
+        {
+            friends.Clear();
+            requests.Clear();
+            OnFriendDataClear?.Invoke();
         }
     }
 }

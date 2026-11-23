@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.UI.Battle
 {
-    public class UIBattleCharacterInfo : UIWindow
+    public class UIBattleCharacterInfo : UIBattleCharacterInfoBase
     {
         [SerializeField] private TMP_Text hp;
         [SerializeField] private TMP_Text mp;
@@ -38,7 +38,7 @@ namespace Assets.Scripts.UI.Battle
             //BattleCharacterManager.Instance.OnPointerEnterCharacter += OnPointerInNewCharacter;
             //BattleCharacterManager.Instance.OnPointerExitCharacter += OnPointerOut;
         }
-        public void OnPointerInNewCharacter(BattleCharacter character)
+        public override void OnPointerInNewCharacter(BattleCharacter character)
         {
             if (showRoutine != null)
             {

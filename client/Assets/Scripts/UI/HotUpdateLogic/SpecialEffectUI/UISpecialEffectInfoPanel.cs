@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace Assets.Scripts.UI.SpecialEffectUI
 {
-    public class UISpecialEffectInfoPanel : UIWindow
+    public class UISpecialEffectInfoPanel : UISpecialEffectInfoPanelBase
     {
         [SerializeField] private TMP_Text title;
         [SerializeField] private TMP_Text descirption;
@@ -40,7 +40,7 @@ namespace Assets.Scripts.UI.SpecialEffectUI
         /// <param name="specialEffect">需要显示的被动</param>
         /// <param name="callPos">唤醒位置</param>
         /// <param name="delayTime">延迟显示时间</param>
-        public void ShowUp(SpecialEffectData specialEffect, Vector2 callPos, float delayTime)
+        public override void ShowUp(SpecialEffectData specialEffect, Vector2 callPos, float delayTime)
         {
             if(currentRoutine != null)
             {

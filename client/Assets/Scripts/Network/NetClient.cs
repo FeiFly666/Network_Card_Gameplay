@@ -270,6 +270,8 @@ public class NetClient : Singleton<NetClient>, ISession
 
     public void Close(bool isManual = false)
     {
+        FriendManager.Instance.ClearFriendData();
+
         if (!isConnected) return;
 
         isConnected = false;
@@ -296,7 +298,6 @@ public class NetClient : Singleton<NetClient>, ISession
                }
             );
         }
-
 
         Debug.Log("Á¬½Ó¹Ø±Õ");
     }

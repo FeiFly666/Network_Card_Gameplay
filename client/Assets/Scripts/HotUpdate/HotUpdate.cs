@@ -14,6 +14,8 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UIElements;
+using HybridCLR;
+using System.Reflection;
 
 namespace Assets.Scripts.HotUpdate
 {
@@ -54,6 +56,7 @@ namespace Assets.Scripts.HotUpdate
     {
         [SerializeField] private int m_maxRetryTime = 5;
         [SerializeField, Min(1)] private int m_maxDownloadCount = 2;
+        [SerializeField] private int currentSchemaID = 2;
         [SerializeField] private UIProgressBox originProgressBox;
         [SerializeField] private UIProgressBox updateProgressBox;
 
@@ -70,6 +73,16 @@ namespace Assets.Scripts.HotUpdate
         private string TargetFilePath = "";
 
         private FileListStruct m_fileList;
+        private static bool s_runtimeCodeLoaded;
+        private bool m_isDllNeedUpdate = false;
+
+        private static readonly string[] AotDllNames =
+        {
+            "Common.dll",
+            "System.Core.dll",
+            "UnityEngine.CoreModule.dll",
+            "mscorlib.dll"
+        };
 
         private void Awake()
         {
@@ -78,6 +91,7 @@ namespace Assets.Scripts.HotUpdate
         IEnumerator Start()
         {
             TargetFilePath = Path.Combine(PathUtil.LocalFilePath, LoadingService.Instance.platform);
+            m_isDllNeedUpdate = false;
 
             if (AssetBundleManager.instance.assetLoadMode == AssetLoadMode.AssetBundle)
             {
@@ -94,7 +108,7 @@ namespace Assets.Scripts.HotUpdate
                 yield break;
             }
             yield return null;
-            EnterGame();
+            yield return LoadHotUpdateCode(EnterGame);
         }
         IEnumerator DownloadFile(DownloadFileInfo info, Action<DownloadFileInfo> Complete, Action Fail = null)
         {
@@ -262,13 +276,14 @@ namespace Assets.Scripts.HotUpdate
         }
         private List<string> CheckFileList(FileListStruct newFilelist)
         {
-            if (newFilelist == null || newFilelist.schemaVersion != 1 || newFilelist.platform != LoadingService.Instance.platform || newFilelist.bundles == null)
+            if (newFilelist == null || newFilelist.schemaVersion != currentSchemaID || newFilelist.platform != LoadingService.Instance.platform || newFilelist.bundles == null)
             {
                 //throw new InvalidDataException("清单格式或目标平台不匹配。");
                 MessageBox.Show(MessageType.Error, "客户端版本过低，资源文件无法读取，请更新", ()=>
                 {
                     Application.Quit();
                 });
+                return null;
             }
             string bundlesDir = Path.Combine(TargetFilePath, "bundles");
 
@@ -327,7 +342,7 @@ namespace Assets.Scripts.HotUpdate
                 string json = File.ReadAllText(path);
                 var local = JsonConvert.DeserializeObject<FileListStruct>(json);
 
-                if (local == null || local.schemaVersion != 1 || local.platform != LoadingService.Instance.platform || local.bundles == null)
+                if (local == null || local.schemaVersion != currentSchemaID || local.platform != LoadingService.Instance.platform || local.bundles == null)
                 {
                     return null;
                 }
@@ -376,6 +391,8 @@ namespace Assets.Scripts.HotUpdate
                 var filelist =  JsonConvert.DeserializeObject<FileListStruct>(json);
 
                 var pendingList = CheckFileList(filelist);
+                if (pendingList == null)
+                    return;
                 m_fileList = filelist;
 
                 m_downloadFailNum = 0;
@@ -384,6 +401,7 @@ namespace Assets.Scripts.HotUpdate
                 m_needDownloadNum = pendingList.Count;
                 m_downloadFiles.Clear();
                 m_needDownloadBytes = pendingList.Sum(name => filelist.bundles[name].size);
+                m_isDllNeedUpdate =pendingList.Contains("code_hotupdate.ab") || pendingList.Contains("aot_metadata.ab");
 
                 if (pendingList.Count > 0)
                 {
@@ -496,6 +514,82 @@ namespace Assets.Scripts.HotUpdate
             }
         }
 
+        /// <summary>
+        /// 加载热更新DLL
+        /// </summary>
+        IEnumerator LoadHotUpdateCode(Action<bool> onComplete)
+        {
+            if (s_runtimeCodeLoaded)
+            {
+                onComplete?.Invoke(true);
+                yield break;
+            }
+#if UNITY_EDITOR
+            onComplete?.Invoke(true);
+            yield break;
+#else
+            //先加载AOT元数据
+            foreach (string name in AotDllNames)
+            {
+                string address = $"AOT/{name}";
+                TextAsset asset = null;
+
+                yield return AssetBundleManager.instance.LoadBundle<TextAsset>("aot_metadata.ab", address, result => asset = result);
+
+                if (asset == null)
+                {
+                    Debug.LogError($"元数据资源加载失败：{address}");
+                    onComplete?.Invoke(false);
+                    yield break;
+                }
+
+                var result = RuntimeApi.LoadMetadataForAOTAssembly(asset.bytes, HomologousImageMode.SuperSet);
+
+                AssetBundleManager.instance.ReleaseAsset(address);
+
+                Debug.Log($"补充 AOT 元数据：{name}，结果：{result}");
+
+                if (result != LoadImageErrorCode.OK && result != LoadImageErrorCode.HOMOLOGOUS_ASSEMBLY_HAS_LOADED)
+                {
+                    onComplete?.Invoke(false);
+                    yield break;
+                }
+            }
+
+            string dllAddress = "Code/Game.UIHotUpdate.dll";
+            TextAsset hotUpdateDll = null;
+
+            yield return AssetBundleManager.instance.LoadBundle<TextAsset>("code_hotupdate.ab", dllAddress, asset => hotUpdateDll = asset);
+
+            if (hotUpdateDll == null)
+            {
+                Debug.LogError($"热更 DLL 加载失败：{dllAddress}");
+                onComplete?.Invoke(false);
+                yield break;
+            }
+
+            try
+            {
+                var assembly = Assembly.Load(hotUpdateDll.bytes);
+                s_runtimeCodeLoaded = true;
+
+                Debug.Log($"热更程序集加载完成：{assembly.GetName().Name}");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+            finally
+            {
+                AssetBundleManager.instance.ReleaseAsset(dllAddress);
+            }
+            onComplete?.Invoke(s_runtimeCodeLoaded);
+#endif
+        }
+
+        /// <summary>
+        /// 等待下载完成
+        /// </summary>
         IEnumerator WaitDownloadFinish(Action onComplete = null)
         {
             while(m_needDownloadNum > m_downloadNum + m_downloadFailNum)
@@ -512,6 +606,10 @@ namespace Assets.Scripts.HotUpdate
             else
                 OnAllFileDownloadFinish();
         }
+
+        /// <summary>
+        /// 更新下载进度
+        /// </summary>
         private void UpdateDownloadProgress()
         {
             long downloadedBytes = m_downloadFiles.Sum(file => file.downloadedBytes);
@@ -534,10 +632,20 @@ namespace Assets.Scripts.HotUpdate
                 });
                 return;
             }
+
             string fileListPath = Path.Combine(TargetFilePath, PathUtil.FileListName);
 
             if (!PathUtil.WriteFile(fileListPath, m_downloadData))
                 return;
+
+            if (m_isDllNeedUpdate && s_runtimeCodeLoaded)
+            {
+                MessageBox.Show(UI.Common.MessageType.Normal, "资源下载完成，请重启游戏", () =>
+                {
+                    Application.Quit();
+                });
+                return;
+            }
 
             updateProgressBox.SetDescription("资源已为最新版");
 
@@ -546,7 +654,7 @@ namespace Assets.Scripts.HotUpdate
 
             AssetBundleManager.instance.InitAssetBundleInfos(GetLocalFileList());
             DeleteOldFiles();
-            EnterGame();
+            StartCoroutine(LoadHotUpdateCode(EnterGame));
         }
         private void DeleteOldFiles()
         {
@@ -593,8 +701,17 @@ namespace Assets.Scripts.HotUpdate
             }
         }
 
-        private void EnterGame()
+
+        private void EnterGame(bool result)
         {
+            if(!result)
+            {
+                MessageBox.Show(MessageType.Error, "加载出现问题，请退出游戏重试", () =>
+                {
+                    Application.Quit();
+                });
+                return;
+            }
             MessageBox.Init();
             InputFieldBox.Init();
             ProgressBox.Init(()=>
@@ -610,14 +727,14 @@ namespace Assets.Scripts.HotUpdate
         {
             DataManager.Instance.Init();
             updateProgressBox.SetDescription("正在加载配置文件");
-            yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitForSecondsRealtime(0.5f);
 
             while (!DataManager.Instance.isInit)
             {
                 yield return null;
             }
             updateProgressBox.SetDescription("加载完毕，即将进入游戏");
-            yield return new WaitForSecondsRealtime(2f);
+            yield return new WaitForSecondsRealtime(1f);
 
             MySceneManager.Instance.EnterScene("StartScene");
         }

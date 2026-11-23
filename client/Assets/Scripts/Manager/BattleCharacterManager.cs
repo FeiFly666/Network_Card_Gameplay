@@ -117,7 +117,7 @@ namespace Assets.Scripts.Manager
 
             hoveredCharacter = character;
 
-            UIManager.Instance.ShowUI<UIBattleCharacterInfo>(CharacterInfoId, (ui) =>
+            UIManager.Instance.ShowUI<UIBattleCharacterInfoBase>(CharacterInfoId, (ui) =>
             {
                 ui.OnPointerInNewCharacter(character);
             });

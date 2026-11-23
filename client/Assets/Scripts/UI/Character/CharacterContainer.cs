@@ -22,9 +22,9 @@ namespace Assets.Scripts.UI.Characters
         private Dictionary<int, bool> playerAvialableSlot = new Dictionary<int, bool>();
         private Dictionary<int, bool> enemyAvialableSlot = new Dictionary<int, bool>();
 
-        private readonly Dictionary<BattleCharacter, UICharacterValue> activeValueUIs = new();
+        private readonly Dictionary<BattleCharacter, UICharacterValueBase> activeValueUIs = new();
 
-        private UICharacterValue UIChaValPrefab;
+        private UICharacterValueBase UIChaValPrefab;
         [SerializeField] private string UIChaValPrefabID;
         [SerializeField] private Transform uiRoot;
         bool isLoadPrefab = false;
@@ -34,7 +34,7 @@ namespace Assets.Scripts.UI.Characters
         {
             uiRoot = UIManager.Instance.uiChaValRoot;
 
-            UIManager.Instance.GetUIPrefab<UICharacterValue>(UIChaValPrefabID, prefab =>
+            UIManager.Instance.GetUIPrefab<UICharacterValueBase>(UIChaValPrefabID, prefab =>
             {
                 if (this == null)
                 {
@@ -161,7 +161,7 @@ namespace Assets.Scripts.UI.Characters
             if (activeValueUIs.ContainsKey(character)) return;
 
             int prefabId = UIChaValPrefab.gameObject.GetInstanceID();
-            var ui = PoolManager.Instance.GetGameObject<UICharacterValue>(prefabId);
+            var ui = PoolManager.Instance.GetGameObject<UICharacterValueBase>(prefabId);
 
             ui.transform.SetParent(uiRoot, false);
             ui.transform.localScale = UIChaValPrefab.transform.localScale;

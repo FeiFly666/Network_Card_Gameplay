@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Manager
 {
-    class BattleManager : Singleton<BattleManager>
+    public class BattleManager : Singleton<BattleManager>
     {
         private int currentRound;
         private float leftTime;
