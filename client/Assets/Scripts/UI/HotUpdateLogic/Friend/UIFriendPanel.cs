@@ -14,7 +14,8 @@ namespace Assets.Scripts.UI.Friend
     {
         Friend,
         Request,
-        Search
+        Search,
+        PrivateChat
     }
     public class UIFriendPanel : UIWindow
     {
@@ -27,6 +28,7 @@ namespace Assets.Scripts.UI.Friend
         [SerializeField] private CurrentPanel currentPanel = CurrentPanel.Search;
         [SerializeField] private Color buttonUnSetColor;
         [SerializeField] private Color buttonSetColor;
+        [SerializeField] private UIPrivateChatPanel privateChatPanel;
         [SerializeField] private Image[] panelButtonImgs;
         [SerializeField] private Transform[] panelContents;
         [SerializeField] private GameObject[] panels;

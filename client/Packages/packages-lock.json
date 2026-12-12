@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.code-philosophy.hybridclr": {
+      "version": "https://gitee.com/focus-creative-games/hybridclr_unity.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "7e74e59637055b535d50f41b69c94605da2a7a40"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,
@@ -29,6 +36,13 @@
     },
     "com.unity.collab-proxy": {
       "version": "2.12.4",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.cn"
+    },
+    "com.unity.device-simulator.devices": {
+      "version": "1.0.1",
       "depth": 0,
       "source": "registry",
       "dependencies": {},

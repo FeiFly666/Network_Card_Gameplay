@@ -34,7 +34,10 @@ namespace Assets.Scripts.CommonScript
             });
 
             int playerPos = RoomManager.Instance.GetPlayerRoomPos();
-            if (playerPos == -1) ;
+            if (playerPos == -1)
+            {
+
+            }
             else if (playerPos == 0)
             {
                 bg.transform.localScale = new Vector3(1, 1, 1);

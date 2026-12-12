@@ -76,6 +76,8 @@ namespace Assets.Scripts.HotUpdate
         private static bool s_runtimeCodeLoaded;
         private bool m_isDllNeedUpdate = false;
 
+        private bool m_isFirstEnter = true;
+
         private static readonly string[] AotDllNames =
         {
             "Common.dll",
@@ -95,8 +97,8 @@ namespace Assets.Scripts.HotUpdate
 
             if (AssetBundleManager.instance.assetLoadMode == AssetLoadMode.AssetBundle)
             {
-                bool isFirstEnter = IsFirstEnterGame();
-                if (isFirstEnter)
+                m_isFirstEnter = IsFirstEnterGame();
+                if (m_isFirstEnter)
                 {
                     originProgressBox?.ShowDescription();
                     originProgressBox?.SetDescription("正在释放资源，此过程不消耗流量");
@@ -270,7 +272,9 @@ namespace Assets.Scripts.HotUpdate
             if (m_fileList == null)
                 return;
 
-            DeleteOldFiles();
+            if(m_isFirstEnter)
+                DeleteOldFiles();
+
             AssetBundleManager.instance.InitAssetBundleInfos(m_fileList);
             MessageBox.Init(()=>ProgressBox.Init(DownloadFileList));
         }
@@ -289,7 +293,9 @@ namespace Assets.Scripts.HotUpdate
 
             var localBundles = GetLocalFileList()?.bundles;
 
-            var list = new List<string>();  
+            var list = new List<string>();
+
+            m_isDllNeedUpdate = false;
 
             foreach(var bundle in newFilelist.bundles)
             {
@@ -301,14 +307,22 @@ namespace Assets.Scripts.HotUpdate
                 {
                     throw new InvalidDataException($"AB 清单条目无效：{bundleName}");
                 }
+
+                AssetBundleInfo oldInfo = null;
+                localBundles?.TryGetValue(bundleName, out oldInfo);
+                if(IsBundleFileVaild(bundleInfo, oldInfo)) { continue; }
+
+
+                if (bundleName == "code_hotupdate.ab" || bundleName == "aot_metadata.ab")
+                {
+                    m_isDllNeedUpdate = true;
+                }
+
                 string stem = Path.GetFileNameWithoutExtension(bundleName);
                 string fileName = $"{stem}_{bundleInfo.sha256}.ab";
                 var localFile = new FileInfo(Path.Combine(bundlesDir, fileName));
 
-                AssetBundleInfo oldInfo = null;
-                localBundles?.TryGetValue(bundleName, out oldInfo);
-
-                if(!IsBundleFileVaild(bundleInfo, oldInfo) || !localFile.Exists || localFile.Length != bundleInfo.size)
+                if (!localFile.Exists || localFile.Length != bundleInfo.size)
                 {
                     list.Add(bundleName);
                 }
@@ -365,7 +379,12 @@ namespace Assets.Scripts.HotUpdate
             string url = $"{baseUrl.TrimEnd('/')}/{LoadingService.Instance.platform}/{PathUtil.FileListName}";
             var info = new DownloadFileInfo(url, "FileList");
 
-            updateProgressBox = ProgressBox.GetProgressBox();
+            if (updateProgressBox == null)
+            {
+                updateProgressBox = ProgressBox.GetProgressBox();
+            }
+
+            updateProgressBox.CloseProgress();
 
             updateProgressBox.ShowDescription();
             updateProgressBox.SetDescription("正在检查资源更新");
@@ -401,7 +420,7 @@ namespace Assets.Scripts.HotUpdate
                 m_needDownloadNum = pendingList.Count;
                 m_downloadFiles.Clear();
                 m_needDownloadBytes = pendingList.Sum(name => filelist.bundles[name].size);
-                m_isDllNeedUpdate =pendingList.Contains("code_hotupdate.ab") || pendingList.Contains("aot_metadata.ab");
+                //m_isDllNeedUpdate =pendingList.Contains("code_hotupdate.ab") || pendingList.Contains("aot_metadata.ab");
 
                 if (pendingList.Count > 0)
                 {
@@ -447,7 +466,7 @@ namespace Assets.Scripts.HotUpdate
         {
             MessageBox.Show(UI.Common.MessageType.Error, "资源文件下载失败，请重试或退出", () =>
             {
-                updateProgressBox?.CloseUI();
+                //updateProgressBox?.CloseUI();
                 DownloadFileList();
             },()=>
             {
@@ -524,17 +543,23 @@ namespace Assets.Scripts.HotUpdate
                 onComplete?.Invoke(true);
                 yield break;
             }
-#if UNITY_EDITOR
-            onComplete?.Invoke(true);
-            yield break;
-#else
+
+            if (Application.isEditor)
+            {
+                onComplete?.Invoke(true);
+                yield break;
+            }
+
             //先加载AOT元数据
             foreach (string name in AotDllNames)
             {
                 string address = $"AOT/{name}";
                 TextAsset asset = null;
 
-                yield return AssetBundleManager.instance.LoadBundle<TextAsset>("aot_metadata.ab", address, result => asset = result);
+                yield return AssetBundleManager.instance.LoadBundle<TextAsset>("aot_metadata.ab", address, result =>
+                {
+                    asset = result;
+                });
 
                 if (asset == null)
                 {
@@ -559,7 +584,10 @@ namespace Assets.Scripts.HotUpdate
             string dllAddress = "Code/Game.UIHotUpdate.dll";
             TextAsset hotUpdateDll = null;
 
-            yield return AssetBundleManager.instance.LoadBundle<TextAsset>("code_hotupdate.ab", dllAddress, asset => hotUpdateDll = asset);
+            yield return AssetBundleManager.instance.LoadBundle<TextAsset>("code_hotupdate.ab", dllAddress, asset =>
+            {
+                hotUpdateDll = asset;
+            });
 
             if (hotUpdateDll == null)
             {
@@ -584,7 +612,6 @@ namespace Assets.Scripts.HotUpdate
                 AssetBundleManager.instance.ReleaseAsset(dllAddress);
             }
             onComplete?.Invoke(s_runtimeCodeLoaded);
-#endif
         }
 
         /// <summary>
@@ -618,6 +645,9 @@ namespace Assets.Scripts.HotUpdate
 
             updateProgressBox?.UpdateProgress(downloadedBytes, m_needDownloadBytes);
         }
+        /// <summary>
+        /// 热更新AB包全部下载完毕 
+        /// </summary>
         private void OnAllFileDownloadFinish()
         {
             if(m_downloadFailNum > 0)
@@ -636,7 +666,13 @@ namespace Assets.Scripts.HotUpdate
             string fileListPath = Path.Combine(TargetFilePath, PathUtil.FileListName);
 
             if (!PathUtil.WriteFile(fileListPath, m_downloadData))
+            {
+                MessageBox.Show(MessageType.Error, "保存资源清单失败，请重试或退出游戏", DownloadFileList, () =>
+                {
+                    Application.Quit();
+                });
                 return;
+            }
 
             if (m_isDllNeedUpdate && s_runtimeCodeLoaded)
             {
@@ -656,6 +692,9 @@ namespace Assets.Scripts.HotUpdate
             DeleteOldFiles();
             StartCoroutine(LoadHotUpdateCode(EnterGame));
         }
+        /// <summary>
+        /// 删除本地旧AB包
+        /// </summary>
         private void DeleteOldFiles()
         {
             string bundlesDir = Path.Combine(TargetFilePath, "bundles");
@@ -701,7 +740,9 @@ namespace Assets.Scripts.HotUpdate
             }
         }
 
-
+        /// <summary>
+        /// 进入游戏
+        /// </summary>
         private void EnterGame(bool result)
         {
             if(!result)
@@ -727,14 +768,14 @@ namespace Assets.Scripts.HotUpdate
         {
             DataManager.Instance.Init();
             updateProgressBox.SetDescription("正在加载配置文件");
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return new WaitForSecondsRealtime(0.25f);
 
             while (!DataManager.Instance.isInit)
             {
                 yield return null;
             }
             updateProgressBox.SetDescription("加载完毕，即将进入游戏");
-            yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitForSecondsRealtime(0.75f);
 
             MySceneManager.Instance.EnterScene("StartScene");
         }
