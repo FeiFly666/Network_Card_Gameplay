@@ -79,14 +79,14 @@ namespace GameServer.Model.Battle
 
             if (syncedPlayers.Count == room.fullPlayerNum)
             {
-                Console.WriteLine($"battle room {this.room.Id} : all player change state finished, apply new state");
+                Console.WriteLine($"battle room {this.room.ID} : all player change state finished, apply new state");
                 //ApplyState();
                 AllPlayerSyncStateFinish();
                 return;
             }
             else if (syncState == BattleState.Loading && syncedPlayers.Count == this.room.loadedPlayers.Count)
             {
-                Console.WriteLine($"battle room {this.room.Id} : all player change state finished, apply new state");
+                Console.WriteLine($"battle room {this.room.ID} : all player change state finished, apply new state");
                 //ApplyState();
                 AllPlayerSyncStateFinish();
                 return;
@@ -96,7 +96,7 @@ namespace GameServer.Model.Battle
             {
                 if (sendCount >= maxSendCount)
                 {
-                    Console.WriteLine($"battle room {this.room.Id} : change state timeout, game over");
+                    Console.WriteLine($"battle room {this.room.ID} : change state timeout, game over");
                     //TODO：直接结算，等结算阶段完成添加
 
                     //DisbandRoom();
@@ -138,14 +138,14 @@ namespace GameServer.Model.Battle
             sendCount++;
             waitStateSyncTime = 0;
 
-            Console.WriteLine($"battle room {this.room.Id} : send state change sync   send time : {sendCount}");
+            Console.WriteLine($"battle room {this.room.ID} : send state change sync   send time : {sendCount}");
         }
 
         public void NewPlayerStateSyncFinish(string player)
         {
             if (!syncedPlayers.Contains(player))
             {
-                Console.WriteLine($"battle room {this.room.Id} : new player {player} change state finished");
+                Console.WriteLine($"battle room {this.room.ID} : new player {player} change state finished");
                 syncedPlayers.Add(player);
             }
         }

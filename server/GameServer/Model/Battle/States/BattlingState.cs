@@ -96,7 +96,7 @@ namespace GameServer.Model.Battle.States
             message.Response.Reconnect.enemyCardCount = 0;
             message.Response.Reconnect.selfCards.Clear();
 
-            Console.WriteLine($"battle room {room.Id} : battle state resume  startEventID: {startID}");
+            Console.WriteLine($"battle room {room.ID} : battle state resume  startEventID: {startID}");
 
             if (startID >= m_processEvents.Count)
             {
@@ -562,7 +562,7 @@ namespace GameServer.Model.Battle.States
         {
             if(!m_finishedPlayers.Contains(playerID))
             {
-                Console.WriteLine($"battle room {room.Id} : new player {playerID} battle animation finish play");
+                Console.WriteLine($"battle room {room.ID} : new player {playerID} battle animation finish play");
                 m_finishedPlayers.Add(playerID);
             }
         }
@@ -570,12 +570,12 @@ namespace GameServer.Model.Battle.States
         {
             if (batchID != this.currentBatchID)
             {
-                Console.WriteLine($"battle room {room.Id} : battle event finish request invaild");
+                Console.WriteLine($"battle room {room.ID} : battle event finish request invaild");
                 return;
             }
 
             maxPlayEventID = Math.Max(maxPlayEventID, eventID);
-            Console.WriteLine($"battle room {room.Id} : battle event finish request recieve  [current maxPlayID {maxPlayEventID}]");
+            Console.WriteLine($"battle room {room.ID} : battle event finish request recieve  [current maxPlayID {maxPlayEventID}]");
         }
 
         #region 特殊效果广播区域

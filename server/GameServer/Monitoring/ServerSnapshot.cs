@@ -39,7 +39,7 @@ internal static class MonitorSnapshotBuilder
     internal static BattleRoomSnapshot[] CaptureBattleRooms(IEnumerable<BattleRoom> rooms)
     {
         return rooms.Select(room => new BattleRoomSnapshot(
-            room.Id,
+            room.ID,
             room.round,
             room.stateMachine.CurrentState.stateType.ToString(),
             room.isStarted,

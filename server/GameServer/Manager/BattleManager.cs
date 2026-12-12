@@ -49,17 +49,19 @@ namespace GameServer.Manager
                 if(m_playerToRooms.ContainsKey(player.id))
                     m_playerToRooms.Remove(player.id);
             }
-            if(m_battleRooms.ContainsKey(room.Id))
+            if(m_battleRooms.ContainsKey(room.ID))
             {
-                m_battleRooms.Remove(room.Id);
+                m_battleRooms.Remove(room.ID);
             }
-            Console.WriteLine($"battle manager : battle room {room.Id} removed");
+            Console.WriteLine($"battle manager : battle room {room.ID} removed");
         }
-        public void RoomToBattleRoom(Room room)
+        public Room RoomToBattleRoom(Room room)
         {
             BattleRoom newBattleRoom = new BattleRoom();
-            newBattleRoom.Id = nextBattleRoomID++;
+            newBattleRoom.ID = nextBattleRoomID++;
             newBattleRoom.players = new Dictionary<string, Player>();
+            newBattleRoom.RoomChatID = ChatManager.Instance.GetNewRoomChatID(newBattleRoom);
+            newBattleRoom.roomMessages = room.roomMessages.ToList();
             foreach(var player in room.Players)
             {
                 string playerID = player.id;
@@ -77,7 +79,7 @@ namespace GameServer.Manager
             newBattleRoom.fullPlayerNum = room.RoomPlayerNum;
             newBattleRoom.cardManager.InitPlayerSendCardNum();
 
-            int id = newBattleRoom.Id;
+            int id = newBattleRoom.ID;
             if(m_battleRooms.ContainsKey(id))
             {
                 m_battleRooms[id] = newBattleRoom;
@@ -102,6 +104,8 @@ namespace GameServer.Manager
                 }
             }
             Console.WriteLine($"battle manager : room{id} change to battle room");
+
+            return newBattleRoom;
         }
         public bool IsPlayerInBattleRoom(string player)
         {

@@ -112,6 +112,10 @@ message RequestMessage
 
 	UserUnEquipSpecialEffectRequest unEquipSpecialEffect = 22;
 
+	UserChatSendRequest chatSend = 23;
+
+	UserGetConversationListRequest conversations = 24;
+
 	HeartCheckRequest heart = 100;
 
 }
@@ -168,10 +172,17 @@ message ResponseMessage
 
 	UserUnEquipSpecialEffectResponse unEquipSpecialEffect = 31;
 
+	UserChatSendResponse chatSend = 32;
+
+	ChatMessageNotify chatNotify = 33;
+
+	UserGetConversationListResponse conversations = 34;
+
 	HeartCheckResponse heart = 100;
 
 
 }
+
 message HeartCheckRequest
 {
 
@@ -262,7 +273,7 @@ message PlayerInfo
 	bool ready = 2;
 
 	PlayerData playerData = 3;
-
+	
 	int32 position = 4;
 }
 //房间信息
@@ -270,6 +281,8 @@ message RoomInfo
 {
 	int32 roomID = 1;
 	repeated PlayerInfo players = 2;
+	string roomChatID = 3;
+	repeated ChatMessageData roomMessages = 4;
 }
 //用户匹配
 message UserMatchRequest
@@ -320,6 +333,8 @@ message BattleEnter
 {
 	bool success = 1;
 	string msg = 2;
+
+	string roomChatID = 3;
 }
 
 //客户端通知服务端已进入
@@ -511,6 +526,8 @@ message BattleReconnectSnapshot
 	int32 enemyCardCount = 7;
 
 	repeated BattlePendingActionSnapshot pendingActions = 8;
+
+	string roomChatID = 9;
 }
 //断线重连角色快照
 message BattleCharacterSnapshot
@@ -704,3 +721,150 @@ message UserUnEquipSpecialEffectResponse
 	string msg = 2;
 	repeated UserSpecialEffectInfo specialEffects = 3;
 }
+//玩家特殊效果结束
+
+//正式聊天系统开始
+
+enum ChatChannel
+{
+	CHAT_CHANNEL_NONE = 0;
+	CHAT_CHANNEL_GLOBAL = 1;
+	CHAT_CHANNEL_ROOM = 2;
+	CHAT_CHANNEL_PRIVATE = 3;
+}
+
+enum ChatResult
+{
+	CHAT_RESULT_NONE = 0; //0占位
+	CHAT_RESULT_OK = 1; //发送成功
+	CHAT_RESULT_NOT_IN_ROOM = 2; //不在房间中
+	CHAT_RESULT_TOO_FAST = 3; // 发送速度过快
+	CHAT_RESULT_FORBIDDEN = 4; // 无法发送（拉黑）
+	CHAT_RESULT_INVAILD = 5; // 内容不合法
+	CHAT_CHANNEL_ERROR = 15; // 其他错误占位
+}
+
+//消息体
+message ChatMessageData
+{
+	string messageID = 1;
+
+	ChatChannel channel = 2;
+
+	string fromID = 3;
+	string fromNickName = 4;
+	string fromMainCharacterID = 10;
+
+	int64 conversationID = 11;
+	int64 sequenceID = 9;
+
+	string toID = 5;
+
+	string roomChatID = 6;
+
+	string content = 7;
+	int64 serverTime = 8;
+
+}
+
+message PrivateConversationData
+{
+	int64 conversationID = 7;
+
+	string targetID = 1;
+	string targetNickName = 2;
+	string targetMainCharacterID = 6;
+
+	string lastMessageContent = 3;
+	int64 lastMessageTime = 4;
+
+	int32 unreadMessageNum = 5;
+}
+
+message UserChatSendRequest
+{
+	string clientMessageID = 1;
+	ChatChannel channel = 2;
+
+	string targetID = 3;
+	string roomChatID = 4;
+	string content = 5;
+}
+
+message UserChatSendResponse
+{
+	string clientMessageID = 1;
+	ChatResult result = 2;
+	string msg = 3;
+
+	ChatMessageData message = 4;
+	int32 retryLeftms = 5;
+}
+
+message UserGetConversationListRequest
+{
+
+}
+
+message UserGetConversationListResponse
+{
+	bool success = 1;
+	string msg = 2;
+
+	repeated PrivateConversationData conversations = 3;
+}
+
+//服务端广播协议
+message ChatMessageNotify
+{
+	ChatMessageData message = 1;
+}
+
+
+
+//正式聊天系统结束
+
+//黑名单开始
+
+message BlackListData
+{
+	string id = 1;
+	string nickNmae = 2;
+}
+
+message GetBlackListRequest
+{
+
+}
+
+message GetBlackListResponse
+{
+	bool result = 1;
+	string msg = 2;
+
+	repeated BlackListData list = 3;
+}
+
+message BlackListAddRequest
+{
+	string targetID = 1;
+}
+
+message BlackListAddResponse
+{
+	bool result = 1;
+	string msg = 2;
+}
+
+message BlackListDeleteRequest
+{
+	string targetID = 1;
+}
+
+message BlackListDeleteResponse
+{
+	bool result = 1;
+	string msg = 2;
+}
+
+//黑名单结束

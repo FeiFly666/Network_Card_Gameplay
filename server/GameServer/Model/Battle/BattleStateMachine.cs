@@ -54,7 +54,7 @@ namespace GameServer.Model.Battle
 
             if(CurrentState != null && CurrentState.stateType == newState) return;
 
-            Console.WriteLine($"battle room {room.Id} : try enter new state {newState}");
+            Console.WriteLine($"battle room {room.ID} : try enter new state {newState}");
 
             if (room.syncSystem.isWaitingStateSync && newState != BattleState.Loading)
             {
@@ -71,7 +71,7 @@ namespace GameServer.Model.Battle
         {
             CurrentState?.Exit();
 
-            Console.WriteLine($"battle room {room.Id} : enter new state {pendingState.stateType} sucessfully");
+            Console.WriteLine($"battle room {room.ID} : enter new state {pendingState.stateType} sucessfully");
 
             m_previousState = m_currentState;
             m_currentState = pendingState;

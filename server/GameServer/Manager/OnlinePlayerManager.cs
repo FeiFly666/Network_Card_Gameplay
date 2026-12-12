@@ -63,6 +63,11 @@ namespace GameServer.Manager
             m_playerToClient.TryRemove(playerID, out _);
         }
 
+        public ClientSession[] GetOnlineClientSessions()
+        {
+            return m_playerToClient.Values.ToArray();
+        }
+
         internal void RemoveOnlinePlayer(string playerID, ClientSession session)
         {
             m_playerToClient.TryRemove(new KeyValuePair<string, ClientSession>(playerID, session));

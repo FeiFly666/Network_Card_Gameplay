@@ -130,8 +130,6 @@ namespace GameServer.Manager
             message.Response.handleFriendRequest.Msg = result.msg;
 
             session.Send(message);
-
-            
         }
         private void OnRecieveUserGetFriendRequest(ISession session, UserGetFriendListRequest request)
         {

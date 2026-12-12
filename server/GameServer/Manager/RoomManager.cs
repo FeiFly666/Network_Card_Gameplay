@@ -39,8 +39,10 @@ namespace GameServer.Manager
 
             string userID = client.player.id;
 
-            Room matchRoom = null;
+            Room? matchRoom = null;
             Console.WriteLine($"match request : {userID} try match room");
+
+            bool isRecycled = false;
             lock (m_Rooms)
             {
                 if (m_PlayInRoom.ContainsKey(userID))//已经在房间中
@@ -75,6 +77,7 @@ namespace GameServer.Manager
                             {
                                 Console.WriteLine($"match request : {userID} match room successfully roomID:{room.ID}");
                                 matchRoom = room;
+                                isRecycled = true;
                                 break;
                             }
                         }
@@ -86,12 +89,13 @@ namespace GameServer.Manager
                         Room room = new Room();
                         room.RoomPlayerNum = 2;
                         room.ID = nextRoomID++;
+                        room.RoomChatID = ChatManager.Instance.GetNewRoomChatID(room);
                         m_Rooms.Add(room.ID, room);
                         matchRoom = room;
                     }
 
                     Console.WriteLine($"match request : {userID} join room {matchRoom.ID}");
-                   
+                    if (isRecycled) { matchRoom.ClearMessages(); }
 
                     matchRoom.Players.Add(client.player);
 
@@ -105,7 +109,7 @@ namespace GameServer.Manager
             session.Send(message);
             if(message.Response.userMatch.Success)
             {
-                OnRoomPlayerInfoChanged(matchRoom);
+                OnRoomPlayerInfoChanged(matchRoom, true);
             }
         }
         /// <summary>
@@ -213,7 +217,7 @@ namespace GameServer.Manager
         /// <summary>
         /// 房间信息更新
         /// </summary>
-        private void OnRoomPlayerInfoChanged(Room room)
+        private void OnRoomPlayerInfoChanged(Room room, bool needSendMessage = false)
         {
             if (room == null) return;
             Console.WriteLine($"RoomInfoChanged : room:{room.ID}");
@@ -230,6 +234,10 @@ namespace GameServer.Manager
             message.Response.roomInfo.roomInfo = new RoomInfo();
 
             message.Response.roomInfo.roomInfo.roomID = room.ID;
+            message.Response.roomInfo.roomInfo.roomChatID = room.RoomChatID;
+
+            if(needSendMessage)
+                message.Response.roomInfo.roomInfo.roomMessages.AddRange(room.roomMessages);
 
             bool isAllPlayerReady = true;
 
@@ -268,7 +276,9 @@ namespace GameServer.Manager
 
                 message.Response.enterBattle.Success = true;
 
-                BattleManager.Instance.RoomToBattleRoom(room);
+                var newRoom = BattleManager.Instance.RoomToBattleRoom(room);
+
+                message.Response.enterBattle.roomChatID = newRoom.RoomChatID;
 
                 foreach (var player in room.Players)
                 {
@@ -293,7 +303,7 @@ namespace GameServer.Manager
 
             Room room = m_PlayInRoom[userID];
 
-            Player player = room.Players.Find(p => p.id == userID);
+            Player? player = room.Players.Find(p => p.id == userID);
             return player != null && player.socketID == clientID;
         }
         public void RemovePlayerFromRoomBySession(ClientSession client)
@@ -304,7 +314,7 @@ namespace GameServer.Manager
 
             if (!m_PlayInRoom.TryGetValue(userID, out var room)) return;
 
-            Player player = room.Players.Find(p => p.id == userID);
+            Player? player = room.Players.Find(p => p.id == userID);
             if (player == null) return;
 
             if (player.socketID != client.ClientID) return;

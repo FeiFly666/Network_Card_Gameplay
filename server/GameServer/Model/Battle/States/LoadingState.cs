@@ -12,7 +12,7 @@ namespace GameServer.Model.Battle.States
         public BattleState stateType { get;}
         public float timeLeft { get; set; }
 
-        private float maxLoadingTime = 30f;
+        private float maxLoadingTime = 20f;
         public LoadingState(BattleRoom room)
         {
             stateType = BattleState.Loading;

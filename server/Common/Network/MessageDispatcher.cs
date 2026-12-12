@@ -56,6 +56,9 @@ namespace Common.Network
                 if (message.getSpecialEffectList != null) Execute(session, message.getSpecialEffectList);
                 if (message.equipSpecialEffect != null) Execute(session, message.equipSpecialEffect);
                 if (message.unEquipSpecialEffect != null) Execute(session, message.unEquipSpecialEffect);
+
+                if (message.chatSend != null) Execute(session, message.chatSend);
+                if (message.Conversations != null) Execute(session, message.Conversations);
             }
         }
 
@@ -105,6 +108,10 @@ namespace Common.Network
                 if (message.getSpecialEffectList != null) Execute(session, message.getSpecialEffectList);
                 if (message.equipSpecialEffect != null) Execute(session, message.equipSpecialEffect);
                 if (message.unEquipSpecialEffect != null) Execute(session, message.unEquipSpecialEffect);
+
+                if (message.chatSend != null) Execute(session, message.chatSend);
+                if (message.chatNotify != null) Execute(session, message.chatNotify);
+                if (message.Conversations != null) Execute(session, message.Conversations);
             }
         }
         public void Enqueue(Action action)

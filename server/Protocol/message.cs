@@ -94,6 +94,12 @@ namespace NetMessage
         [global::ProtoBuf.ProtoMember(22)]
         public UserUnEquipSpecialEffectRequest unEquipSpecialEffect { get; set; }
 
+        [global::ProtoBuf.ProtoMember(23)]
+        public UserChatSendRequest chatSend { get; set; }
+
+        [global::ProtoBuf.ProtoMember(24, Name = @"conversations")]
+        public UserGetConversationListRequest Conversations { get; set; }
+
         [global::ProtoBuf.ProtoMember(100, Name = @"heart")]
         public HeartCheckRequest Heart { get; set; }
 
@@ -198,6 +204,15 @@ namespace NetMessage
 
         [global::ProtoBuf.ProtoMember(31)]
         public UserUnEquipSpecialEffectResponse unEquipSpecialEffect { get; set; }
+
+        [global::ProtoBuf.ProtoMember(32)]
+        public UserChatSendResponse chatSend { get; set; }
+
+        [global::ProtoBuf.ProtoMember(33)]
+        public ChatMessageNotify chatNotify { get; set; }
+
+        [global::ProtoBuf.ProtoMember(34, Name = @"conversations")]
+        public UserGetConversationListResponse Conversations { get; set; }
 
         [global::ProtoBuf.ProtoMember(100, Name = @"heart")]
         public HeartCheckResponse Heart { get; set; }
@@ -473,6 +488,13 @@ namespace NetMessage
         [global::ProtoBuf.ProtoMember(2, Name = @"players")]
         public global::System.Collections.Generic.List<PlayerInfo> Players { get; } = new global::System.Collections.Generic.List<PlayerInfo>();
 
+        [global::ProtoBuf.ProtoMember(3)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string roomChatID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(4)]
+        public global::System.Collections.Generic.List<ChatMessageData> roomMessages { get; } = new global::System.Collections.Generic.List<ChatMessageData>();
+
     }
 
     [global::ProtoBuf.ProtoContract()]
@@ -574,6 +596,10 @@ namespace NetMessage
         [global::ProtoBuf.ProtoMember(2, Name = @"msg")]
         [global::System.ComponentModel.DefaultValue("")]
         public string Msg { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(3)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string roomChatID { get; set; } = "";
 
     }
 
@@ -956,6 +982,10 @@ namespace NetMessage
 
         [global::ProtoBuf.ProtoMember(8)]
         public global::System.Collections.Generic.List<BattlePendingActionSnapshot> pendingActions { get; } = new global::System.Collections.Generic.List<BattlePendingActionSnapshot>();
+
+        [global::ProtoBuf.ProtoMember(9)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string roomChatID { get; set; } = "";
 
     }
 
@@ -1415,6 +1445,286 @@ namespace NetMessage
     }
 
     [global::ProtoBuf.ProtoContract()]
+    public partial class ChatMessageData : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string messageID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"channel")]
+        public ChatChannel Channel { get; set; }
+
+        [global::ProtoBuf.ProtoMember(3)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string fromID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(4)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string fromNickName { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(10)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string fromMainCharacterID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(11)]
+        public long conversationID { get; set; }
+
+        [global::ProtoBuf.ProtoMember(9)]
+        public long sequenceID { get; set; }
+
+        [global::ProtoBuf.ProtoMember(5)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string toID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(6)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string roomChatID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(7, Name = @"content")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Content { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(8)]
+        public long serverTime { get; set; }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class PrivateConversationData : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(7)]
+        public long conversationID { get; set; }
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(2)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetNickName { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(6)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetMainCharacterID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(3)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string lastMessageContent { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(4)]
+        public long lastMessageTime { get; set; }
+
+        [global::ProtoBuf.ProtoMember(5)]
+        public int unreadMessageNum { get; set; }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class UserChatSendRequest : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string clientMessageID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"channel")]
+        public ChatChannel Channel { get; set; }
+
+        [global::ProtoBuf.ProtoMember(3)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(4)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string roomChatID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(5, Name = @"content")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Content { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class UserChatSendResponse : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string clientMessageID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"result")]
+        public ChatResult Result { get; set; }
+
+        [global::ProtoBuf.ProtoMember(3, Name = @"msg")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Msg { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(4, Name = @"message")]
+        public ChatMessageData Message { get; set; }
+
+        [global::ProtoBuf.ProtoMember(5)]
+        public int retryLeftms { get; set; }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class UserGetConversationListRequest : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class UserGetConversationListResponse : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"success")]
+        public bool Success { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"msg")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Msg { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(3, Name = @"conversations")]
+        public global::System.Collections.Generic.List<PrivateConversationData> Conversations { get; } = new global::System.Collections.Generic.List<PrivateConversationData>();
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class ChatMessageNotify : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"message")]
+        public ChatMessageData Message { get; set; }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class BlackListData : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"id")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Id { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(2)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string nickNmae { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class GetBlackListRequest : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class GetBlackListResponse : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"result")]
+        public bool Result { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"msg")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Msg { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(3, Name = @"list")]
+        public global::System.Collections.Generic.List<BlackListData> Lists { get; } = new global::System.Collections.Generic.List<BlackListData>();
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class BlackListAddRequest : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetID { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class BlackListAddResponse : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"result")]
+        public bool Result { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"msg")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Msg { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class BlackListDeleteRequest : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetID { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class BlackListDeleteResponse : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"result")]
+        public bool Result { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"msg")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Msg { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
     public enum BattlePhase
     {
         [global::ProtoBuf.ProtoEnum(Name = @"PHASE_NONE")]
@@ -1527,6 +1837,38 @@ namespace NetMessage
         FriendRelationSelf = 4,
         [global::ProtoBuf.ProtoEnum(Name = @"FRIEND_RELATION_BLOCKED")]
         FriendRelationBlocked = 5,
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public enum ChatChannel
+    {
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_CHANNEL_NONE")]
+        ChatChannelNone = 0,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_CHANNEL_GLOBAL")]
+        ChatChannelGlobal = 1,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_CHANNEL_ROOM")]
+        ChatChannelRoom = 2,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_CHANNEL_PRIVATE")]
+        ChatChannelPrivate = 3,
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public enum ChatResult
+    {
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_RESULT_NONE")]
+        ChatResultNone = 0,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_RESULT_OK")]
+        ChatResultOk = 1,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_RESULT_NOT_IN_ROOM")]
+        ChatResultNotInRoom = 2,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_RESULT_TOO_FAST")]
+        ChatResultTooFast = 3,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_RESULT_FORBIDDEN")]
+        ChatResultForbidden = 4,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_RESULT_INVAILD")]
+        ChatResultInvaild = 5,
+        [global::ProtoBuf.ProtoEnum(Name = @"CHAT_CHANNEL_ERROR")]
+        ChatChannelError = 15,
     }
 
 }

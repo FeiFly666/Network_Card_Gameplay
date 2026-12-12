@@ -66,6 +66,116 @@ namespace GameServer.Migrations
                     b.ToTable("FriendShips", (string)null);
                 });
 
+            modelBuilder.Entity("GameServer.DataBase.Entity.PrivateConversationEntity", b =>
+                {
+                    b.Property<long>("ConversationID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ConversationID"), 1L, 1);
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long>("LastSequenceID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
+                    b.Property<string>("UserAID")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("UserBID")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("ConversationID");
+
+                    b.HasIndex("UserBID");
+
+                    b.HasIndex("UserAID", "UserBID")
+                        .IsUnique();
+
+                    b.ToTable("PrivateConversations", (string)null);
+                });
+
+            modelBuilder.Entity("GameServer.DataBase.Entity.PrivateConversationStateEntity", b =>
+                {
+                    b.Property<long>("ConversationID")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UserID")
+                        .HasMaxLength(64)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<long?>("LastReadSequenceID")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ConversationID", "UserID");
+
+                    b.HasIndex("UserID", "ConversationID");
+
+                    b.ToTable("PrivateConversationStates", (string)null);
+                });
+
+            modelBuilder.Entity("GameServer.DataBase.Entity.PrivateMessageEntity", b =>
+                {
+                    b.Property<long>("MessageID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("MessageID"), 1L, 1);
+
+                    b.Property<Guid>("ClientMessageID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<long>("ConversationID")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SenderUserID")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long>("SequenceID")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("MessageID");
+
+                    b.HasAlternateKey("ConversationID", "SequenceID");
+
+                    b.HasIndex("ConversationID", "SenderUserID");
+
+                    b.HasIndex("SenderUserID", "ClientMessageID")
+                        .IsUnique();
+
+                    b.ToTable("PrivateMessages", (string)null);
+
+                    b.HasCheckConstraint("CK_PrivateMessages_Content", "LEN([Content]) > 0");
+
+                    b.HasCheckConstraint("CK_PrivateMessages_SequenceID", "[SequenceID] > 0");
+                });
+
             modelBuilder.Entity("GameServer.DataBase.Entity.UserEntity", b =>
                 {
                     b.Property<string>("UserID")
@@ -135,6 +245,45 @@ namespace GameServer.Migrations
                     b.ToTable("UserSpecialEffects", (string)null);
 
                     b.HasCheckConstraint("CK_UserSpecialEffects_Equipment", "([EquippedCharacterDataID] IS NULL AND [SlotIndex] IS NULL) OR ([EquippedCharacterDataID] IS NOT NULL AND [SlotIndex] IS NOT NULL AND [SlotIndex] IN (0, 1))");
+                });
+
+            modelBuilder.Entity("GameServer.DataBase.Entity.PrivateConversationEntity", b =>
+                {
+                    b.HasOne("GameServer.DataBase.Entity.UserEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UserAID")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GameServer.DataBase.Entity.UserEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UserBID")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GameServer.DataBase.Entity.PrivateConversationStateEntity", b =>
+                {
+                    b.HasOne("GameServer.DataBase.Entity.PrivateConversationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationID")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GameServer.DataBase.Entity.UserEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UserID")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GameServer.DataBase.Entity.PrivateMessageEntity", b =>
+                {
+                    b.HasOne("GameServer.DataBase.Entity.PrivateConversationStateEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationID", "SenderUserID")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GameServer.DataBase.Entity.UserSpecialEffectEntity", b =>

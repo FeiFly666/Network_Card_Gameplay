@@ -16,7 +16,7 @@ namespace GameServer.Model.Battle.States
         public BattleState stateType { get; }
 
         public float timeLeft { get; set; }
-        private float maxTime = 20;
+        private float maxTime = 15;
 
         public SubmitBattleState(BattleRoom room)
         {
@@ -89,7 +89,7 @@ namespace GameServer.Model.Battle.States
                         int cardID = action.dropCardInfo.Id;
                         if (room.players[player].battlePlayer.cards.ContainsKey(cardID))
                         {
-                            Console.WriteLine($"battle room {room.Id} : player {player} remove card {cardID} successfully");
+                            Console.WriteLine($"battle room {room.ID} : player {player} remove card {cardID} successfully");
                             room.cardManager.RemoveCard(player, cardID, action.actionID, true);
                             room.cardManager.AddPlayerSendCardNum(player, 1);
                         }
@@ -110,7 +110,7 @@ namespace GameServer.Model.Battle.States
                         int cardID = action.Source.Id;
                         if (room.players[player].battlePlayer.cards.TryGetValue(cardID, out var card))
                         {
-                            Console.WriteLine($"battle room {room.Id} : player {player} use card {cardID} successfully");
+                            Console.WriteLine($"battle room {room.ID} : player {player} use card {cardID} successfully");
                             room.cardManager.RemoveCard(player, cardID, action.actionID);
 
                             if (action.Target == null) action.Target = new ActionTarget();
@@ -135,7 +135,7 @@ namespace GameServer.Model.Battle.States
                         int characterID = action.Source.Id;
                         if (room.players[player].battlePlayer.characters.ContainsKey(characterID))
                         {
-                            Console.WriteLine($"battle room {room.Id} : player {player} remove character {characterID} successfully");
+                            Console.WriteLine($"battle room {room.ID} : player {player} remove character {characterID} successfully");
                             room.characterManager.RemoveCharacter(player, characterID, action.actionID, false);
                         }
                         else
@@ -157,13 +157,13 @@ namespace GameServer.Model.Battle.States
                         if (room.players[player].battlePlayer.cards.ContainsKey(cardID) && room.players[player].battlePlayer.characters.ContainsKey(characterID))
                         {
                             Character target = room.players[player].battlePlayer.characters[characterID];
-                            Console.WriteLine($"battle room {room.Id} : player {player} use card {cardID} successfully");
+                            Console.WriteLine($"battle room {room.ID} : player {player} use card {cardID} successfully");
 
                             foreach (var effectID in room.players[player].battlePlayer.cards[cardID].Data.TargetID)
                             {
                                 if(!DataManager.Instance.m_buffs.TryGetValue(effectID, out var effect))
                                 {
-                                    Console.WriteLine($"battle room {room.Id} : player {player} use card {cardID} effect {effectID} not exist");
+                                    Console.WriteLine($"battle room {room.ID} : player {player} use card {cardID} effect {effectID} not exist");
                                     continue;
                                 }
                                 room.effectManager.ChangeCharacterAttribute(target, effect);
@@ -198,7 +198,7 @@ namespace GameServer.Model.Battle.States
                     {
                         
                         int characterID = action.Source.Id;
-                        Console.WriteLine($"battle room {room.Id} : character {characterID} send cancel action request");
+                        Console.WriteLine($"battle room {room.ID} : character {characterID} send cancel action request");
                         if(room.pendingBattleActions.ContainsKey((playerID, characterID)))
                         {
                             room.pendingBattleActions.Remove((playerID, characterID));
@@ -214,7 +214,7 @@ namespace GameServer.Model.Battle.States
                             return false;
                         }
                         if (!room.characterManager.CanCharacterDefend(characterID)) return false;
-                        Console.WriteLine($"battle room {room.Id} : character {characterID} send defend request");
+                        Console.WriteLine($"battle room {room.ID} : character {characterID} send defend request");
                     }
                     break;
                 case CharacterActionType.ChaActionTypeAttack:
@@ -255,7 +255,7 @@ namespace GameServer.Model.Battle.States
                             if (attackerOwnerID != targetOwnerID) return false;
                         }
 
-                        Console.WriteLine($"battle room {room.Id} : character {attackerID} send attack to {targetID} request");
+                        Console.WriteLine($"battle room {room.ID} : character {attackerID} send attack to {targetID} request");
                     }
                     break;
                 case CharacterActionType.ChaActionTypeSkill:
@@ -277,7 +277,7 @@ namespace GameServer.Model.Battle.States
         private bool HandleSkillRequest(BattleAction action, SkillData skill)
         {
             if(!room.characterManager.GetCharacterOwner(action.Source.Id, out var sourceOwner)) return false;
-            Console.WriteLine($"battle room {room.Id} : character{action.Source.Id} try to use skill");
+            Console.WriteLine($"battle room {room.ID} : character{action.Source.Id} try to use skill");
 
             if(!room.characterManager.CanCharacterUseSkill(action.Source.Id)) return false;
 

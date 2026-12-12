@@ -16,9 +16,9 @@ namespace GameServer.Model
         Battle,//显示角色目标，并按在场角色速度先后执行角色攻击（防御进入该状态后就执行）
         RoundEnd//结算，未结束进入下一回合，即新的submitbattle
     }
-    public class BattleRoom
+    public class BattleRoom : Room
     {
-        public int Id { get; set; }
+        //public int ID { get; set; }
 
         public Dictionary<string, Player> players = new Dictionary<string, Player>();
         public HashSet<string> loadedPlayers { get; set; } = new HashSet<string>();
@@ -73,7 +73,7 @@ namespace GameServer.Model
 
             if (loadedPlayers.Count == fullPlayerNum && !isActive)
             {
-                Console.WriteLine($"battle room : room {this.Id} start game");
+                Console.WriteLine($"battle room : room {this.ID} start game");
                 //todo:开始游戏
                 if(!isStarted)
                 {
@@ -175,6 +175,17 @@ namespace GameServer.Model
         {
             isStarted = false;
             BattleManager.Instance.RemoveBattleRoom(this);
+            ChatManager.Instance.RemoveRoomChannel(this);
+        }
+
+        public override List<string> GetPlayerID()
+        {
+            var playerIDs = new List<string>();
+            foreach (var player in players.Values.ToList())
+            {
+                playerIDs.Add(player.id);
+            }
+            return playerIDs;
         }
 
         private void RoundInit()
@@ -236,8 +247,9 @@ namespace GameServer.Model
         {
             BattleReconnectSnapshot snapshot = new BattleReconnectSnapshot();
 
-            snapshot.roomID = Id;
+            snapshot.roomID = ID;
             snapshot.Round = round;
+            snapshot.roomChatID = this.RoomChatID;
             snapshot.Phase = ToBattlePhase(GetSnapshotState());
 
             foreach (var playerKV in players)

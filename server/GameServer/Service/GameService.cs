@@ -28,6 +28,7 @@ namespace GameServer.Service
             UserService.Instance.Init();
             FriendShipManager.Instance.Init();
             NetService.Instance.Init();
+            ChatManager.Instance.Init();
 
             SpecialEffectManager.Instance.Init();
         }

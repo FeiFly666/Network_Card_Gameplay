@@ -1,5 +1,6 @@
 ﻿using GameServer.DataBase.Entity;
 using GameServer.Manager;
+using GameServer.Utils;
 using Microsoft.EntityFrameworkCore;
 using NetMessage;
 using System;
@@ -37,8 +38,12 @@ namespace GameServer.DataBase.Service
             {
                 return (false, "不能自己添加自己", null, null);
             }
-            string userAID = string.CompareOrdinal(fromID, toID) < 0 ? fromID : toID;
-            string userBID = string.CompareOrdinal(fromID, toID) < 0 ? toID : fromID;
+
+            var ids = CommonUtil.GetVaildID(fromID, toID);
+
+            string userAID = ids.idA;
+            string userBID = ids.idB;
+
             FriendShipEntity? friendShip = await db.FriendShips.FirstOrDefaultAsync(f => f.UserAID == userAID && f.UserBID == userBID);
             bool isNew = false;
             if(friendShip != null)

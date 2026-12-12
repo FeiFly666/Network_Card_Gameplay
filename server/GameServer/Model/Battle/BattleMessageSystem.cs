@@ -29,7 +29,7 @@ namespace GameServer.Model.Battle
             {
                 Player player = playerkv.Value;
                 if(message.Response.battleSync == null)
-                    Console.WriteLine($"broadcast drop room={room.Id}, to player={player.id}, socket={player.socketID}, ok={NetService.Instance.m_listener.TryGetClient(player.socketID, out session)}");
+                    Console.WriteLine($"broadcast drop room={room.ID}, to player={player.id}, socket={player.socketID}, ok={NetService.Instance.m_listener.TryGetClient(player.socketID, out session)}");
                 if (NetService.Instance.m_listener.TryGetClient(player.socketID, out session))
                 {
                     if (except != null)
@@ -84,7 +84,7 @@ namespace GameServer.Model.Battle
 
             if (room.stateMachine.CurrentState?.stateType != BattleState.SubmitBattle)
             {
-                Console.WriteLine($"battle room {room.Id} : player {session.player.id} battle action timeout");
+                Console.WriteLine($"battle room {room.ID} : player {session.player.id} battle action timeout");
 
                 message.Response.battleAction.actionID = action.actionID;
                 message.Response.battleAction.Success = false;
