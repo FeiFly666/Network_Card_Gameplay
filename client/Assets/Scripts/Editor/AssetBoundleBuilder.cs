@@ -41,9 +41,10 @@ public class AssetBoundleBuilder : Editor
     private static readonly string[] AotDllNames =
     {
         "Common.dll",
+        "DOTween.dll",
         "System.Core.dll",
         "UnityEngine.CoreModule.dll",
-        "mscorlib.dll"
+        "mscorlib.dll",
     };
 
     [MenuItem("Tools/Hot Update/Build AssetBundles/Windows64")]

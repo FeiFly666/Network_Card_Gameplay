@@ -29,8 +29,8 @@ namespace Assets.Scripts.UI.Friend
         {
             conversation = data;
             onSelected = selectedAction;
-
-            userID.text = data.targetID;
+            if(userID != null)
+                userID.text = data.targetID;
             nickname.text = data.targetNickName;
 
             string showMessage = (data.lastMessageContent ?? string.Empty).Replace("\r", " ").Replace("\n", " ");

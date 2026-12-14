@@ -1,4 +1,5 @@
-﻿using Assets.Scripts.Util;
+﻿using Assets.Scripts.Service;
+using Assets.Scripts.Util;
 using Common;
 using Common.Network;
 using NetMessage;
@@ -86,6 +87,10 @@ namespace Assets.Scripts.Manager
             OnLoginResponse?.Invoke(response.Success);
             if (response.Success)
             {
+                if (userID != pendingID)
+                {
+                    ChatManager.Instance.ClearChatData();
+                }
                 userID = pendingID;
                 password = pendingPassword;
                 mainCharacterID = response.playerData.mainCharacterID;

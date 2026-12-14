@@ -52,7 +52,7 @@ namespace Assets.Scripts.UI.Friend
         {
             base.OnOpen();
             InitPanel();
-
+            ChatService.Instance.SendGetConversation();
         }
         private void InitPanel()
         {
@@ -89,11 +89,17 @@ namespace Assets.Scripts.UI.Friend
             if (!friendInfoItems.TryGetValue(info.Id, out var item))
             {
                 item = GameObject.Instantiate(friendInfoItemPrefab, panelContents[(int)CurrentPanel.Friend]);
+                item.OnPrivateChatClicked += OpenPrivateChat;
                 friendInfoItems.Add(info.Id, item);
             }
 
             item.SetInfo(info.Id, info.Nickname, info.Online, info.mainCharacterID);
             RefreshFriendOrder();
+        }
+        private void OpenPrivateChat(string targetID, string nickname)
+        {
+            ChangePanel((int)CurrentPanel.PrivateChat);
+            privateChatPanel.OpenConversation(targetID, nickname);
         }
         private void RemoveFriend(string id)
         {

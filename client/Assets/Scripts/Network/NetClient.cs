@@ -12,6 +12,7 @@ using Assets.Scripts.Util;
 using Assets.Scripts.UI.Common;
 using Assets.Scripts.Manager;
 using Assets.Scripts;
+using Assets.Scripts.Service;
 public class NetClient : Singleton<NetClient>, ISession
 {
     public const int MaxBytes = 1024 * 1024;
@@ -271,6 +272,11 @@ public class NetClient : Singleton<NetClient>, ISession
     public void Close(bool isManual = false)
     {
         FriendManager.Instance.ClearFriendData();
+
+        if (isManual)
+        {
+            ChatManager.Instance.ClearChatData();
+        }
 
         if (!isConnected) return;
 

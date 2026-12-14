@@ -16,6 +16,7 @@ using UnityEngine.Networking;
 using UnityEngine.UIElements;
 using HybridCLR;
 using System.Reflection;
+using Assets.Scripts.Service;
 
 namespace Assets.Scripts.HotUpdate
 {
@@ -81,9 +82,10 @@ namespace Assets.Scripts.HotUpdate
         private static readonly string[] AotDllNames =
         {
             "Common.dll",
+            "DOTween.dll",
             "System.Core.dll",
             "UnityEngine.CoreModule.dll",
-            "mscorlib.dll"
+            "mscorlib.dll",
         };
 
         private void Awake()
@@ -431,6 +433,8 @@ namespace Assets.Scripts.HotUpdate
                     //有更新，对象池清空防止对象池内对象未更新
                     PoolManager.Instance.ClearAll();
                     BattleCardManager.Instance?.Restart();
+
+                    ChatManager.Instance.Init();
 
                     MessageBox.Show(MessageType.Warning, $"检测到新资源（{FormatSize(m_needDownloadBytes)}），是否进行更新？\n（点击取消退出游戏）", ()=>
                     {

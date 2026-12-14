@@ -22,6 +22,7 @@ namespace Assets.Scripts.Service
             MessageDispatcher.Instance.Subscribe<ChatMessageNotify>(OnChatNotify);
             MessageDispatcher.Instance.Subscribe<UserChatSendResponse>(OnChatSendResponse);
             MessageDispatcher.Instance.Subscribe<UserGetConversationListResponse>(OnReceiveConversationList);
+            MessageDispatcher.Instance.Subscribe<UserGetConversationHistoryResponse>(OnReceiveConversationHistory);
         }
         //弃用
         public void SendChat(string msg)
@@ -43,11 +44,19 @@ namespace Assets.Scripts.Service
             message.Request.Conversations = new UserGetConversationListRequest();
             NetClient.Instance.Send(message);
         }
-        public void SendGetPrivateMessages(string targetID, long beforeSequenceID, string clientMessageID = null)
+        public void SendGetPrivateMessages(string targetID, long beforeSequenceID, string clientMessageID)
         {
             Message message = new Message();
             message.Request = new RequestMessage();
-            //TODO:等协议发请求包
+
+            UserGetConversationHistoryRequest request = new UserGetConversationHistoryRequest();
+
+            request.targetID = targetID;
+            request.clientMessageID = clientMessageID;
+            request.beforeSequenceID = beforeSequenceID;
+
+            message.Request.conversationHistory = request;
+            NetClient.Instance.Send(message);
         }
         public string SendChat(ChatChannel channel, string content, string targetID = null, string clientMessageID = null)
         {
@@ -72,6 +81,24 @@ namespace Assets.Scripts.Service
 
             NetClient.Instance.Send(message);
             return request.clientMessageID;
+        }
+        public void SendMarkPrivateMessageRead(string targetID, long readSequenceID)
+        {
+            if (string.IsNullOrWhiteSpace(targetID) || readSequenceID <= 0)
+            {
+                return;
+            }
+
+            Message message = new Message();
+            message.Request = new RequestMessage();
+
+            UserMarkPrivateMessageReadRequest request = new UserMarkPrivateMessageReadRequest();
+
+            request.targetID = targetID;
+            request.readSequenceID = readSequenceID;
+
+            message.Request.markRead = request;
+            NetClient.Instance.Send(message);
         }
         //弃用
         private void OnServerSendResponse(ISession sender, UserTalkResponse response)
@@ -110,6 +137,18 @@ namespace Assets.Scripts.Service
         {
             if(notify == null) { return;}
             ChatManager.Instance.HandleNewChat(notify.Message);
+        }
+
+        private void OnReceiveConversationHistory(ISession session, UserGetConversationHistoryResponse response)
+        {
+            if(response == null) { return; }
+
+            ChatManager.Instance.HandlePrivateHistory(response);
+            if (!response.Success)
+            {
+                MessageBox.Show(UI.Common.MessageType.Error, response.Msg);
+                return;
+            }
         }
     }
 }

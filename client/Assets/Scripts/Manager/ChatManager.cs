@@ -1,3 +1,4 @@
+using Assets.Scripts.Manager;
 using Common;
 using Common.Model;
 using NetMessage;
@@ -30,6 +31,10 @@ namespace Assets.Scripts.Service
         public event System.Action<string, string, long, bool, bool> OnPrivateHistoryReceived;
 
         public void Init()
+        {
+            ClearChatData();
+        }
+        public void ClearChatData()
         {
             m_conversations.Clear();
             m_conversationMessages.Clear();
@@ -87,6 +92,23 @@ namespace Assets.Scripts.Service
                     {
                         conversationMessages.Insert(insertIndex, newMessage);
                     }
+                    if (m_conversations.TryGetValue(newMessage.conversationID, out var conversation))
+                    {
+                        if (newMessage.serverTime >= conversation.lastMessageTime)
+                        {
+                            conversation.lastMessageContent = newMessage.Content;
+                            conversation.lastMessageTime = newMessage.serverTime;
+                        }
+                        if (newMessage.fromID != PlayerInfoManager.Instance.userID)
+                        {
+                            conversation.unreadMessageNum++;
+                        }
+                    }
+                    else
+                    {
+                        ChatService.Instance.SendGetConversation();
+                    }
+
                     OnNewPrivateMessageReceived?.Invoke(newMessage.conversationID, newMessage);
                     break;
                 case ChatChannel.ChatChannelRoom:
@@ -104,9 +126,44 @@ namespace Assets.Scripts.Service
 
         }
 
-        public void HandlePrivateHistoryGet()
+        public void HandlePrivateHistory(UserGetConversationHistoryResponse response)
         {
-            //TODO:处理收到的历史信息
+            if (response == null) return;
+            if (response.Success && response.conversationID > 0)
+            {
+                if (!m_conversationMessages.TryGetValue(response.conversationID, out var conversationMessages))
+                {
+                    conversationMessages = new List<ChatMessageData>();
+                    m_conversationMessages.Add(response.conversationID, conversationMessages);
+                }
+
+                foreach (var message in response.Histories)
+                {
+                    if (message == null || string.IsNullOrWhiteSpace(message.messageID) ||
+                        message.Channel != ChatChannel.ChatChannelPrivate || message.conversationID != response.conversationID ||
+                        message.sequenceID <= 0)
+                    {
+                        continue;
+                    }
+
+                    if (!m_receivedMessageIDs.Add((message.Channel, message.messageID)))
+                    {
+                        continue;
+                    }
+
+                    int insertIndex = conversationMessages.FindIndex(existingMessage => existingMessage.sequenceID > message.sequenceID);
+                    if (insertIndex < 0)
+                    {
+                        conversationMessages.Add(message);
+                    }
+                    else
+                    {
+                        conversationMessages.Insert(insertIndex, message);
+                    }
+                }
+                
+            }
+            OnPrivateHistoryReceived?.Invoke(response.clientMessageID, response.targetID, response.conversationID, response.hasMore, response.Success);
         }
         public void HandleNewConversation(PrivateConversationData data)
         {
@@ -115,6 +172,18 @@ namespace Assets.Scripts.Service
 
             m_conversations[data.conversationID] = data;
             OnNewConversationReceived?.Invoke(data);
+        }
+        public void ClearConversationUnread(long conversationID)
+        {
+            if (!m_conversations.TryGetValue(conversationID, out var conversation))
+            {
+                return;
+            }
+
+            if (conversation.unreadMessageNum == 0) return;
+            conversation.unreadMessageNum = 0;
+
+            OnNewConversationReceived?.Invoke(conversation);
         }
         public List<PrivateConversationData> GetConversations()
         {
@@ -130,6 +199,10 @@ namespace Assets.Scripts.Service
             }
 
             return System.Array.Empty<ChatMessageData>();
+        }
+        public IReadOnlyList<ChatMessageData> GetGlobalMessages()
+        {
+            return m_globalMessages;
         }
     }
 

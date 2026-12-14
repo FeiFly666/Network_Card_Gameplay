@@ -15,6 +15,18 @@
     <type fullname="Common.Model.SpecialEffect" preserve="all" />
     <type fullname="Common.Singleton`1" preserve="all" />
   </assembly>
+  <assembly fullname="DOTween">
+    <type fullname="DG.Tweening.Core.TweenerCore`3" preserve="all" />
+    <type fullname="DG.Tweening.Ease" preserve="all" />
+    <type fullname="DG.Tweening.Plugins.Options.VectorOptions" preserve="all" />
+    <type fullname="DG.Tweening.Tween" preserve="all" />
+    <type fullname="DG.Tweening.TweenCallback" preserve="all" />
+    <type fullname="DG.Tweening.TweenExtensions" preserve="all" />
+    <type fullname="DG.Tweening.TweenSettingsExtensions" preserve="all" />
+  </assembly>
+  <assembly fullname="DOTween.Modules">
+    <type fullname="DG.Tweening.DOTweenModuleUI" preserve="all" />
+  </assembly>
   <assembly fullname="Game.Main">
     <type fullname="Assets.ObjectPool.IPoolable" preserve="all" />
     <type fullname="Assets.Scripts.Manager.BattleCardManager" preserve="all" />
@@ -33,24 +45,31 @@
     <type fullname="Assets.Scripts.Model.BattleCharacterState" preserve="all" />
     <type fullname="Assets.Scripts.Model.UICard" preserve="all" />
     <type fullname="Assets.Scripts.Service.BattleService" preserve="all" />
+    <type fullname="Assets.Scripts.Service.ChatManager" preserve="all" />
+    <type fullname="Assets.Scripts.Service.ChatService" preserve="all" />
     <type fullname="Assets.Scripts.Service.FriendService" preserve="all" />
     <type fullname="Assets.Scripts.Service.RoomService" preserve="all" />
     <type fullname="Assets.Scripts.Service.SpecialEffectsService" preserve="all" />
     <type fullname="Assets.Scripts.UI.Battle.UIBattleCharacterInfoBase" preserve="all" />
     <type fullname="Assets.Scripts.UI.Characters.UICharacterValueBase" preserve="all" />
     <type fullname="Assets.Scripts.UI.Common.MessageType" preserve="all" />
+    <type fullname="Assets.Scripts.UI.Plugins.VirtualGridLayoutGroup" preserve="all" />
     <type fullname="Assets.Scripts.UI.SpecialEffectUI.UISpecialEffectInfoPanelBase" preserve="all" />
     <type fullname="Assets.Scripts.UI.UIWindow" preserve="all" />
+    <type fullname="Assets.Scripts.Util.CommonUtil" preserve="all" />
     <type fullname="Assets.Scripts.Util.InputFieldBox" preserve="all" />
     <type fullname="Assets.Scripts.Util.MessageBox" preserve="all" />
     <type fullname="NetClient" preserve="all" />
   </assembly>
   <assembly fullname="Protocol">
     <type fullname="NetMessage.BattlePhase" preserve="all" />
+    <type fullname="NetMessage.ChatChannel" preserve="all" />
+    <type fullname="NetMessage.ChatMessageData" preserve="all" />
     <type fullname="NetMessage.FriendInfo" preserve="all" />
     <type fullname="NetMessage.FriendRelationState" preserve="all" />
     <type fullname="NetMessage.FriendRequestInfo" preserve="all" />
     <type fullname="NetMessage.PlayerSearchInfo" preserve="all" />
+    <type fullname="NetMessage.PrivateConversationData" preserve="all" />
   </assembly>
   <assembly fullname="System">
     <type fullname="System.CodeDom.Compiler.GeneratedCodeAttribute" preserve="all" />
@@ -65,6 +84,7 @@
     <type fullname="TMPro.TMP_Dropdown/DropdownEvent" preserve="all" />
     <type fullname="TMPro.TMP_InputField" preserve="all" />
     <type fullname="TMPro.TMP_Text" preserve="all" />
+    <type fullname="TMPro.TextAlignmentOptions" preserve="all" />
   </assembly>
   <assembly fullname="UnityEngine.CoreModule">
     <type fullname="UnityEngine.Application" preserve="all" />
@@ -88,7 +108,10 @@
     <type fullname="UnityEngine.Mathf" preserve="all" />
     <type fullname="UnityEngine.MonoBehaviour" preserve="all" />
     <type fullname="UnityEngine.Object" preserve="all" />
+    <type fullname="UnityEngine.Rect" preserve="all" />
+    <type fullname="UnityEngine.RectOffset" preserve="all" />
     <type fullname="UnityEngine.RectTransform" preserve="all" />
+    <type fullname="UnityEngine.RectTransform/Axis" preserve="all" />
     <type fullname="UnityEngine.RefreshRate" preserve="all" />
     <type fullname="UnityEngine.RenderTexture" preserve="all" />
     <type fullname="UnityEngine.Resolution" preserve="all" />
@@ -113,10 +136,15 @@
     <type fullname="UnityEngine.UI.Button/ButtonClickedEvent" preserve="all" />
     <type fullname="UnityEngine.UI.Graphic" preserve="all" />
     <type fullname="UnityEngine.UI.Image" preserve="all" />
+    <type fullname="UnityEngine.UI.LayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.LayoutRebuilder" preserve="all" />
     <type fullname="UnityEngine.UI.RawImage" preserve="all" />
+    <type fullname="UnityEngine.UI.ScrollRect" preserve="all" />
+    <type fullname="UnityEngine.UI.ScrollRect/ScrollRectEvent" preserve="all" />
     <type fullname="UnityEngine.UI.Selectable" preserve="all" />
   </assembly>
   <assembly fullname="UnityEngine.UIModule">
+    <type fullname="UnityEngine.Canvas" preserve="all" />
     <type fullname="UnityEngine.RectTransformUtility" preserve="all" />
   </assembly>
   <assembly fullname="mscorlib">
@@ -124,6 +152,7 @@
     <type fullname="System.Action`1" preserve="all" />
     <type fullname="System.Action`2" preserve="all" />
     <type fullname="System.Action`3" preserve="all" />
+    <type fullname="System.Action`5" preserve="all" />
     <type fullname="System.Array" preserve="all" />
     <type fullname="System.Byte" preserve="all" />
     <type fullname="System.Collections.Generic.Dictionary`2" preserve="all" />
@@ -132,6 +161,8 @@
     <type fullname="System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator" preserve="all" />
     <type fullname="System.Collections.Generic.IEnumerable`1" preserve="all" />
     <type fullname="System.Collections.Generic.IEnumerator`1" preserve="all" />
+    <type fullname="System.Collections.Generic.IReadOnlyCollection`1" preserve="all" />
+    <type fullname="System.Collections.Generic.IReadOnlyDictionary`2" preserve="all" />
     <type fullname="System.Collections.Generic.IReadOnlyList`1" preserve="all" />
     <type fullname="System.Collections.Generic.KeyValuePair`2" preserve="all" />
     <type fullname="System.Collections.Generic.List`1" preserve="all" />
@@ -145,16 +176,20 @@
     <type fullname="System.Diagnostics.DebuggableAttribute/DebuggingModes" preserve="all" />
     <type fullname="System.Diagnostics.DebuggerHiddenAttribute" preserve="all" />
     <type fullname="System.Enum" preserve="all" />
+    <type fullname="System.Func`2" preserve="all" />
+    <type fullname="System.Guid" preserve="all" />
     <type fullname="System.IDisposable" preserve="all" />
     <type fullname="System.Int32" preserve="all" />
     <type fullname="System.Math" preserve="all" />
     <type fullname="System.NotSupportedException" preserve="all" />
     <type fullname="System.Object" preserve="all" />
+    <type fullname="System.Predicate`1" preserve="all" />
     <type fullname="System.Runtime.CompilerServices.CompilationRelaxationsAttribute" preserve="all" />
     <type fullname="System.Runtime.CompilerServices.CompilerGeneratedAttribute" preserve="all" />
     <type fullname="System.Runtime.CompilerServices.IteratorStateMachineAttribute" preserve="all" />
     <type fullname="System.Runtime.CompilerServices.RuntimeCompatibilityAttribute" preserve="all" />
     <type fullname="System.Runtime.CompilerServices.RuntimeHelpers" preserve="all" />
+    <type fullname="System.Runtime.CompilerServices.TupleElementNamesAttribute" preserve="all" />
     <type fullname="System.RuntimeFieldHandle" preserve="all" />
     <type fullname="System.Security.Permissions.SecurityAction" preserve="all" />
     <type fullname="System.Security.Permissions.SecurityPermissionAttribute" preserve="all" />
@@ -163,6 +198,7 @@
     <type fullname="System.String" preserve="all" />
     <type fullname="System.Threading.Interlocked" preserve="all" />
     <type fullname="System.Type" preserve="all" />
+    <type fullname="System.ValueTuple`2" preserve="all" />
     <type fullname="System.ValueType" preserve="all" />
   </assembly>
 </linker>

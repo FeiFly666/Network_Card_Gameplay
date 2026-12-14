@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,8 +23,7 @@ namespace Assets.Scripts.UI.Plugins
 
         [Header("Content Size Fitter")]
         [SerializeField] private ContentSizeFitter.FitMode m_HorizontalFit;
-        [SerializeField] private ContentSizeFitter.FitMode m_VerticalFit =
-            ContentSizeFitter.FitMode.PreferredSize;
+        [SerializeField] private ContentSizeFitter.FitMode m_VerticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         [Header("Virtualization")]
         [Tooltip("在可见行或列的前后各保留多少行或列。")]
@@ -224,8 +224,26 @@ namespace Assets.Scripts.UI.Plugins
         protected override void OnDisable()
         {
             Canvas.willRenderCanvases -= OnWillRenderCanvases;
-            ReleaseAllItems();
+            m_ItemTracker.Clear();
+
+            // 回收会调用 SetParent，必须等 Content 完成停用后再执行。
+            if (Application.isPlaying && m_VisibleItems.Count > 0 &&
+                m_PoolManager != null && m_PoolManager.isActiveAndEnabled)
+            {
+                m_PoolManager.StartCoroutine(ReleaseAfterDisable());
+            }
+
             base.OnDisable();
+        }
+
+        private IEnumerator ReleaseAfterDisable()
+        {
+            yield return null;
+
+            if (this == null || isActiveAndEnabled || m_VisibleItems.Count == 0)
+                yield break;
+
+            ReleaseAllItems();
         }
 
         protected override void OnRectTransformDimensionsChange()

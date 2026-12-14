@@ -21,6 +21,8 @@ namespace Assets.Scripts.UI.Friend
         [SerializeField] Button greenButton;
         [SerializeField] Button redButton;
 
+        public event Action<string, string> OnPrivateChatClicked;
+
         private string friendID;
         public string UserID { set; get; }
         public bool IsOnline { set; get; }
@@ -30,6 +32,7 @@ namespace Assets.Scripts.UI.Friend
             greenButton.onClick.RemoveAllListeners();
 
             redButton.onClick.AddListener(RemoveFriend);
+            greenButton.onClick.AddListener(OpenPrivateChat);
         }
         public void SetInfo(string id, string nickname, bool isOnline, string mainCharacterID)
         {
@@ -51,6 +54,10 @@ namespace Assets.Scripts.UI.Friend
 
             UserID = id;
             IsOnline = isOnline;
+        }
+        private void OpenPrivateChat()
+        {
+            OnPrivateChatClicked?.Invoke(friendID, Nickname.text);
         }
         private void RemoveFriend()
         {
