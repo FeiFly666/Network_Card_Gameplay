@@ -59,3 +59,5 @@ ipch/
 *.vsp
 *.vspx
 
+AssetBundleOutput
+Plugins

@@ -11,6 +11,8 @@
 ## 项目预览
 
 > 演示视频：https://www.bilibili.com/video/BV1oAJV6jEMY
+>
+> 演示视频为旧版本，新增热更新、效果装备以及聊天功能暂未展示
 
 ------
 
