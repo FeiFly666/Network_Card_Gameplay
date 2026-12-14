@@ -1,2 +1,2 @@
-dotnet ef migrations add UserSpecialEffects
+dotnet ef migrations add PrivateConversationStates_RemoveForeignKey
 dotnet ef database update 

@@ -100,6 +100,12 @@ namespace NetMessage
         [global::ProtoBuf.ProtoMember(24, Name = @"conversations")]
         public UserGetConversationListRequest Conversations { get; set; }
 
+        [global::ProtoBuf.ProtoMember(25)]
+        public UserGetConversationHistoryRequest conversationHistory { get; set; }
+
+        [global::ProtoBuf.ProtoMember(26)]
+        public UserMarkPrivateMessageReadRequest markRead { get; set; }
+
         [global::ProtoBuf.ProtoMember(100, Name = @"heart")]
         public HeartCheckRequest Heart { get; set; }
 
@@ -213,6 +219,9 @@ namespace NetMessage
 
         [global::ProtoBuf.ProtoMember(34, Name = @"conversations")]
         public UserGetConversationListResponse Conversations { get; set; }
+
+        [global::ProtoBuf.ProtoMember(35)]
+        public UserGetConversationHistoryResponse conversationHistory { get; set; }
 
         [global::ProtoBuf.ProtoMember(100, Name = @"heart")]
         public HeartCheckResponse Heart { get; set; }
@@ -1610,6 +1619,59 @@ namespace NetMessage
     }
 
     [global::ProtoBuf.ProtoContract()]
+    public partial class UserGetConversationHistoryRequest : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(2)]
+        public long beforeSequenceID { get; set; }
+
+        [global::ProtoBuf.ProtoMember(3)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string clientMessageID { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class UserGetConversationHistoryResponse : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"success")]
+        public bool Success { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"msg")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Msg { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(3, Name = @"history")]
+        public global::System.Collections.Generic.List<ChatMessageData> Histories { get; } = new global::System.Collections.Generic.List<ChatMessageData>();
+
+        [global::ProtoBuf.ProtoMember(4)]
+        public bool hasMore { get; set; }
+
+        [global::ProtoBuf.ProtoMember(5)]
+        public long conversationID { get; set; }
+
+        [global::ProtoBuf.ProtoMember(6)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(7)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string clientMessageID { get; set; } = "";
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
     public partial class ChatMessageNotify : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension __pbn__extensionData;
@@ -1618,6 +1680,22 @@ namespace NetMessage
 
         [global::ProtoBuf.ProtoMember(1, Name = @"message")]
         public ChatMessageData Message { get; set; }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class UserMarkPrivateMessageReadRequest : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+        [global::ProtoBuf.ProtoMember(1)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string targetID { get; set; } = "";
+
+        [global::ProtoBuf.ProtoMember(2)]
+        public long readSequenceID { get; set; }
 
     }
 

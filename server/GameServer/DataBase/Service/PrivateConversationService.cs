@@ -13,9 +13,17 @@ using GameServer.Utils;
 using System.Reflection.Metadata;
 using System.Data.Common;
 using Common.Model;
+using NetMessage;
 
 namespace GameServer.DataBase.Service
 {
+    public class PrivateMessageInfo
+    {
+        public PrivateMessageEntity Message { get; set; } = null!;
+        public string SenderNickname { get; set; } = string.Empty;
+        public string SenderMainCharacterID { get; set; } = string.Empty;
+    }
+
     public class PrivateConversationService
     {
         private readonly DbContextOptions<GameDbContext> options;
@@ -127,6 +135,16 @@ namespace GameServer.DataBase.Service
 
             await using var db = new GameDbContext(options);
 
+            var ids = CommonUtil.GetVaildID(senderID, targetID);
+
+            bool isFriend = await db.FriendShips.AnyAsync(friend => friend.UserAID == ids.idA && friend.UserBID == ids.idB &&
+                          friend.Status == FriendStatus.FriendStatusAccepted);
+
+            if (!isFriend)
+            {
+                return (false, "你们还不是好友，无法发送私信", null, false);
+            }
+
             var tryGetConversation = await GetOrCreateConvarsationAsync(senderID, targetID);
             if(tryGetConversation.success == false || tryGetConversation.conversation == null)
             {
@@ -212,7 +230,7 @@ namespace GameServer.DataBase.Service
             return isVaild; 
         }
 
-        public async Task<(bool success, string? msg, List<PrivateMessageEntity>? messages, bool hasMore)> GetMessageAsync(string userID, string targetID, long? beforeSequenceID = null)
+        public async Task<(bool success, string? msg, long conversationID, List<PrivateMessageInfo>? messages, bool hasMore)> GetMessageAsync(string userID, string targetID, long? beforeSequenceID = null)
         {
             await DeleteExpiredMessages();
             await using var db = new GameDbContext(options);
@@ -220,7 +238,7 @@ namespace GameServer.DataBase.Service
             var tryGetConversation = await GetOrCreateConvarsationAsync(userID, targetID);
             if(!tryGetConversation.success || tryGetConversation.conversation == null)
             {
-                return (false, $"会话获取失败 [{tryGetConversation.msg}]", null, false);
+                return (false, $"会话获取失败 [{tryGetConversation.msg}]", 0, null, false);
             }
 
             long conversationID = tryGetConversation.conversation.ConversationID;
@@ -232,7 +250,16 @@ namespace GameServer.DataBase.Service
                 query = query.Where(m => m.SequenceID < beforeSequenceID.Value);
             }
 
-            var messages = await query.OrderByDescending(m => m.SequenceID).Take(11).ToListAsync();
+            var messages = await query.Join(
+                db.Users.AsNoTracking(),
+                message => message.SenderUserID,
+                user => user.UserID,
+                (message, user) => new PrivateMessageInfo
+                {
+                    Message = message,
+                    SenderNickname = user.Nickname,
+                    SenderMainCharacterID = user.MainCharacterDataID
+                }).OrderByDescending(info => info.Message.SequenceID).Take(11).ToListAsync();
             bool hasMore = messages.Count > 10;
 
             if (hasMore)
@@ -240,7 +267,7 @@ namespace GameServer.DataBase.Service
                 messages.RemoveAt(10);
             }
             messages.Reverse();
-            return (true, null, messages, hasMore);
+            return (true, null, conversationID ,messages, hasMore);
         }
         private async Task DeleteExpiredMessages()
         {

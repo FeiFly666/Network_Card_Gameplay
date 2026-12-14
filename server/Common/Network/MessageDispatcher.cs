@@ -59,6 +59,8 @@ namespace Common.Network
 
                 if (message.chatSend != null) Execute(session, message.chatSend);
                 if (message.Conversations != null) Execute(session, message.Conversations);
+                if (message.conversationHistory != null) Execute(session, message.conversationHistory);
+                if (message.markRead != null) Execute(session, message.markRead);
             }
         }
 
@@ -112,6 +114,7 @@ namespace Common.Network
                 if (message.chatSend != null) Execute(session, message.chatSend);
                 if (message.chatNotify != null) Execute(session, message.chatNotify);
                 if (message.Conversations != null) Execute(session, message.Conversations);
+                if (message.conversationHistory != null) Execute(session, message.conversationHistory);
             }
         }
         public void Enqueue(Action action)

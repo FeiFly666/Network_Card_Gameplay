@@ -116,6 +116,9 @@ message RequestMessage
 
 	UserGetConversationListRequest conversations = 24;
 
+	UserGetConversationHistoryRequest conversationHistory = 25;
+	UserMarkPrivateMessageReadRequest markRead = 26;
+
 	HeartCheckRequest heart = 100;
 
 }
@@ -177,6 +180,8 @@ message ResponseMessage
 	ChatMessageNotify chatNotify = 33;
 
 	UserGetConversationListResponse conversations = 34;
+
+	UserGetConversationHistoryResponse conversationHistory = 35;
 
 	HeartCheckResponse heart = 100;
 
@@ -814,12 +819,36 @@ message UserGetConversationListResponse
 	repeated PrivateConversationData conversations = 3;
 }
 
+message UserGetConversationHistoryRequest
+{
+	string targetID = 1;
+	int64 beforeSequenceID = 2;
+	string clientMessageID = 3;
+}
+
+message UserGetConversationHistoryResponse
+{
+	bool success = 1;
+	string msg = 2;
+
+	repeated ChatMessageData history = 3;
+
+	bool hasMore = 4;
+    int64 conversationID = 5;
+    string targetID = 6;
+    string clientMessageID = 7;
+}
+
 //服务端广播协议
 message ChatMessageNotify
 {
 	ChatMessageData message = 1;
 }
-
+message UserMarkPrivateMessageReadRequest
+{
+    string targetID = 1;
+    int64 readSequenceID = 2;
+}
 
 
 //正式聊天系统结束

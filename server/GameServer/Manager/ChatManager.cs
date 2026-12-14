@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO.Pipes;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -27,8 +28,10 @@ namespace GameServer.Manager
 
             MessageDispatcher.Instance.Subscribe<UserGetConversationListRequest>(OnUserGetPrivateConversationList);
             MessageDispatcher.Instance.Subscribe<UserChatSendRequest>(OnUserSendChat);
+            MessageDispatcher.Instance.Subscribe<UserGetConversationHistoryRequest>(OnUserGetPrivateConverstaionHistory);
+            MessageDispatcher.Instance.Subscribe<UserMarkPrivateMessageReadRequest>(OnUserMarkPrivateMessageRead);
         }
-        
+
         public string GetNewRoomChatID(Room room)
         {
             string newRoomID = (m_nextRoomChatID++).ToString();
@@ -42,7 +45,144 @@ namespace GameServer.Manager
                 m_RoomChanels.Remove(room.RoomChatID);
             }
         }
+        private async void OnUserGetPrivateConverstaionHistory(ISession session, UserGetConversationHistoryRequest request)
+        {
+            if (session == null) return;
 
+            ClientSession client = (ClientSession)session;
+            if (client.player == null) return;
+
+            Message message = new Message();
+            message.Response = new ResponseMessage();
+            UserGetConversationHistoryResponse response = new UserGetConversationHistoryResponse();
+
+            string userID = client.player.id;
+            string targetID = request.targetID;
+            long beforeSequenceID = request.beforeSequenceID;
+
+            response.targetID = targetID;
+            response.clientMessageID = request.clientMessageID;
+            try
+            {
+
+                var result = await privateConversationService.GetMessageAsync(userID, targetID, beforeSequenceID > 0 ? beforeSequenceID : null);
+
+                if (!result.success || result.messages == null)
+                {
+                    response.Success = false;
+                    response.Msg = result.msg;
+                }
+                else
+                {
+                    response.Success = true;
+                    response.conversationID = result.conversationID;
+                    response.hasMore = result.hasMore;
+
+                    foreach (var info in result.messages)
+                    {
+                        var msg = info.Message;
+                        var data = new ChatMessageData
+                        {
+                            conversationID = msg.ConversationID,
+                            messageID = msg.MessageID.ToString(),
+                            Channel = ChatChannel.ChatChannelPrivate,
+                            fromID = msg.SenderUserID,
+                            fromNickName = info.SenderNickname,
+                            fromMainCharacterID = info.SenderMainCharacterID,
+
+                            toID = msg.SenderUserID == userID ? targetID : userID,
+
+                            Content = msg.Content,
+                            sequenceID = msg.SequenceID,
+                            serverTime = new DateTimeOffset(DateTime.SpecifyKind(msg.SentAtUtc, DateTimeKind.Utc)).ToUnixTimeMilliseconds()
+                        };
+                        response.Histories.Add(data);
+                    }
+                }
+                if (client.IsClosed || !client.isOnline || client.player?.id != userID)
+                {
+                    return;
+                }
+
+                if (!OnlinePlayerManager.Instance.TryGetClientSession(userID, out var currentSession) || currentSession != client)
+                {
+                    return;
+                }
+
+                message.Response.conversationHistory = response;
+                session.Send(message);
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine($"获取私聊历史消息异常：{ex}");
+
+                if (client.IsClosed || !client.isOnline ||
+                    client.player?.id != userID ||
+                    !OnlinePlayerManager.Instance.TryGetClientSession(
+                        userID, out var currentSession) ||
+                    currentSession != client)
+                {
+                    return;
+                }
+
+                try
+                {
+                    client.Send(new Message
+                    {
+                        Response = new ResponseMessage
+                        {
+                            conversationHistory =
+                                new UserGetConversationHistoryResponse
+                                {
+                                    Success = false,
+                                    Msg = "获取历史消息失败，请稍后重试",
+                                    targetID = targetID,
+                                    clientMessageID = request.clientMessageID
+                                }
+                        }
+                    });
+                }
+                catch (Exception sendException)
+                {
+                    Console.WriteLine($"历史消息失败回包异常：{sendException}");
+                }
+            }
+        }
+        private async void OnUserMarkPrivateMessageRead(ISession session, UserMarkPrivateMessageReadRequest request)
+        {
+            if (session == null) return;
+
+            ClientSession client = (ClientSession)session;
+            if (client.player == null) return;
+            if (client.IsClosed || !client.isOnline) return;
+
+            string userID = client.player.id;
+            string targetID = request.targetID;
+            long readSequenceID = request.readSequenceID;
+            if (string.IsNullOrWhiteSpace(targetID) || userID == targetID || readSequenceID <= 0)
+            {
+                return;
+            }
+
+            if (!OnlinePlayerManager.Instance.TryGetClientSession( userID, out var currentSession) || currentSession != client)
+            {
+                return;
+            }
+
+            try
+            {
+                var result = await privateConversationService.MarkReadAsync(userID, targetID, readSequenceID);
+                if (!result.success)
+                {
+                    Console.WriteLine($"私信已读更新失败：{result.message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"私信已读更新异常：{ex}");
+            }
+
+        }
         private async void OnUserGetPrivateConversationList(ISession session, UserGetConversationListRequest request)
         {
             if (session == null) return;
@@ -73,7 +213,7 @@ namespace GameServer.Manager
                     data.targetMainCharacterID = conversation.MainCharacterID;
                     data.lastMessageContent = conversation.lastMessageContent;
 
-                    long unixTimeMilliseconds = new DateTimeOffset(conversation.lastMessageTime).ToUnixTimeMilliseconds();
+                    long unixTimeMilliseconds = new DateTimeOffset(DateTime.SpecifyKind(conversation.lastMessageTime,DateTimeKind.Utc)).ToUnixTimeMilliseconds();
                     data.lastMessageTime = unixTimeMilliseconds;
                     data.unreadMessageNum = conversation.unReadMessageNum;
 
