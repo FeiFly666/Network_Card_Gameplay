@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using Assets.Scripts.RedDot;
+using Common;
 using NetMessage;
 using System;
 using System.Collections.Generic;
@@ -15,25 +16,36 @@ namespace Assets.Scripts.Manager
         private Dictionary<long, FriendRequestInfo> requests = new Dictionary<long, FriendRequestInfo>();
 
         public Action<FriendInfo> OnFriendChange;
-        public Action<FriendRequestInfo> OnRequestChange;
         public Action<string> OnRemoveFriend;
-        public Action<long> OnRemoveRequest;
+
+        public event Action OnRequestsChanged;
 
         public Action<PlayerSearchInfo> OnUpdateSearchedInfo;
         public Action OnFriendDataClear;
         public void Init()
         {
-
+            RedDotSystem.Instance.CreateChain("FriendRequestChain",
+                    RedDotKeys.Friend,
+                    RedDotKeys.FriendRequest
+                );
+            RedDotSystem.Instance.CreateChain("FriendPrivateChatChain",
+                    RedDotKeys.Friend,
+                    RedDotKeys.PrivateChat
+                );
         }
         public void CallActionForCurrentData()
         {
-            foreach(var friend in friends.Values)
+            /*foreach(var friend in friends.Values)
             {
                 OnFriendChange(friend);
             }
             foreach(var request in requests.Values)
             {
                 OnRequestChange(request);
+            }*/
+            foreach (var friend in friends.Values)
+            {
+                OnFriendChange?.Invoke(friend);
             }
         }
         public void UpdateInfo(UserFriendListChangedBroadcast message)
@@ -55,50 +67,58 @@ namespace Assets.Scripts.Manager
                 OnFriendChange?.Invoke(friend);
             }
 
-            foreach(var requestInfo in message.Requests)
-            {
-                if(!requests.TryGetValue(requestInfo.Id, out var request))
-                {
-                    FriendRequestInfo newInfo = new FriendRequestInfo();
-                    request = newInfo;
-
-                    requests.Add(requestInfo.Id, request);
-                }
-                request.Id = requestInfo.Id;
-                request.requesterID = requestInfo.requesterID;
-                request.requesterNickname = requestInfo.requesterNickname;
-                request.requestMainCharacterID = requestInfo.requestMainCharacterID;
-                request.createTime = requestInfo.createTime;
-
-                Debug.Log($"处理玩家好友请求 {request.Id}");
-                OnRequestChange?.Invoke(request);
-            }
-
-            foreach(var deleteFriend in message.removedFriendIDs)
-            {
-                if(friends.TryGetValue(deleteFriend,out var friend))
-                {
-                    OnRemoveFriend?.Invoke(deleteFriend);
-                    friends.Remove(deleteFriend);
-                }
-            }
-            if (message.removedRequestIDs == null) return;
-
-            foreach(var deleteRequest in message.removedRequestIDs)
-            {
-                if(requests.TryGetValue(deleteRequest,out var request))
-                {
-                    OnRemoveRequest?.Invoke(deleteRequest);
-                    requests.Remove(deleteRequest);
-                }
-            }
+            ApplyRequestChanges(message);
         }
         public void UpdateSearchInfo(PlayerSearchInfo info)
         {
             OnUpdateSearchedInfo?.Invoke(info);
         }
+        private void ApplyRequestChanges(UserFriendListChangedBroadcast message)
+        {
+            RedDotSystem system = RedDotSystem.Instance;
+            bool changed = false;
+
+            // 新增或更新好友申请
+            foreach (var info in message.Requests)
+            {
+                requests[info.Id] = info;
+                string key = RedDotKeys.FriendRequestItem(info.Id);
+                //创建动态节点
+                system.AddChildNode(RedDotKeys.FriendRequest,key);
+                //激活当前申请的红点
+                system.SetState(key, true);
+                changed = true;
+            }
+            // 删除已经处理的好友申请
+            if (message.removedRequestIDs != null)
+            {
+                foreach (long id in message.removedRequestIDs)
+                {
+                    if (!requests.Remove(id)) continue;
+                    system.RemoveActiveNode(RedDotKeys.FriendRequestItem(id));
+                    changed = true;
+                }
+            }
+
+            // 整批数据处理完毕后统一通知UI
+            if (changed)
+            {
+                OnRequestsChanged?.Invoke();
+            }
+        }
+        public List<FriendRequestInfo> GetRequests()
+        {
+            return requests.Values
+                .OrderByDescending(info => info.createTime)
+                .ThenByDescending(info => info.Id)
+                .ToList();
+        }
         public void ClearFriendData()
         {
+            foreach (long requestID in requests.Keys)
+            {
+                RedDotSystem.Instance.RemoveActiveNode(RedDotKeys.FriendRequestItem(requestID));
+            }
             friends.Clear();
             requests.Clear();
             OnFriendDataClear?.Invoke();

@@ -97,6 +97,9 @@ namespace Assets.Scripts.Manager
                 nickname = response.playerData.nickName;
                 hasSetNickname = response.playerData.hasSetNickName;
                 isLogin = true;
+
+                ChatService.Instance.SendGetConversation();
+
                 MySceneManager.Instance.EnterScene("MainScene");
             }
             else

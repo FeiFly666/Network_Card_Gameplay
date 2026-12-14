@@ -47,24 +47,17 @@ namespace Assets.Scripts.UI.Chat
        
         public static Row Measure(ChatMessageData message, TMP_Text measureText, float width, float maxTextWidth, float timeHeight)
         {
-            string text = message.Content ?? string.Empty;
-
             float available = Mathf.Max(1f, width - BodyX - Side - TextPadding);
             float limit = Mathf.Min(available, maxTextWidth);
 
-            float naturalWidth = measureText.GetPreferredValues(text, Mathf.Infinity, Mathf.Infinity).x;
-            float textWidth = Mathf.Min(limit, Mathf.Max(40f, Mathf.Ceil(naturalWidth) + 1f));
-            float textHeight = measureText.GetPreferredValues(text, textWidth, Mathf.Infinity).y;
-
-            float bubbleHeight = Mathf.Max(60f, Mathf.Ceil(textHeight) + 2f * PaddingY);
-            float bodyHeight = Mathf.Max(AvatarSize, NickHeight + NickGap + bubbleHeight);
+            Vector2 bubbleSize = UIUtil.CalculateBubbleSize(measureText, message.Content, limit, horizontalPadding: TextPadding, verticalPadding: 2f * PaddingY);
+            float bodyHeight = Mathf.Max(AvatarSize, NickHeight + NickGap + bubbleSize.y);
 
             return new Row
             {
                 message = message,
                 timeHeight = timeHeight,
-
-                bubbleSize = new Vector2(textWidth + TextPadding, bubbleHeight),
+                bubbleSize = bubbleSize,
                 itemSize = new Vector2(width, timeHeight + bodyHeight + 2f * PaddingY)
             };
 

@@ -1,4 +1,5 @@
 ﻿using Assets.Scripts.Manager;
+using Assets.Scripts.RedDot;
 using Assets.Scripts.Service;
 using System;
 using System.Collections;
@@ -17,6 +18,7 @@ namespace Assets.Scripts.UI.Friend
         [SerializeField] Button greenButton;
         [SerializeField] Button redButton;
         [SerializeField] Image mainCharacterPic;
+        [SerializeField] private RedDotRegister redDotRegister;
 
         private long requestID;
         private void Awake()
@@ -26,12 +28,16 @@ namespace Assets.Scripts.UI.Friend
 
             redButton.onClick.RemoveAllListeners();
             redButton.onClick.AddListener(RejectRequest);
+
+            redDotRegister = GetComponent<RedDotRegister>();
         }
         public void SetInfo(long requestID, string id, string nickname, long sendTime, string mainCharacterID)
         {
             this.requestID = requestID;
             ID.text = id;
             Nickname.text = nickname;
+
+            redDotRegister.SetNodeKey(RedDotKeys.FriendRequestItem(requestID));
 
             mainCharacterPic.overrideSprite = DataManager.Instance.profilePictures[mainCharacterID];
 

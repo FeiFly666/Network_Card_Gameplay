@@ -230,20 +230,6 @@ namespace Assets.Scripts.UI.Chat
             needsRefresh = false;
             followLatest = false;
         }
-        private bool ShouldShowTime(int index)
-        {
-            if (index == 0) return true;
-
-            long current = messages[index].serverTime;
-            long previous = messages[index - 1].serverTime;
-
-            if (current - previous > 180000L)
-            {
-                return true;
-            }
-
-            return DateTimeOffset.FromUnixTimeMilliseconds(current).LocalDateTime.Date != DateTimeOffset.FromUnixTimeMilliseconds(previous).LocalDateTime.Date;
-        }
         /// <summary>
         /// 重置消息的UI布局
         /// </summary>
@@ -300,7 +286,8 @@ namespace Assets.Scripts.UI.Chat
 
         private UIGlobalMessageItem.Row MeasureRow(int index)
         {
-            return UIGlobalMessageItem.Measure(messages[index], measureText, lastWidth, maxTextWidth, ShouldShowTime(index) ? timeHeight : 0f);
+            bool shouldShowTime = UIUtil.ShouldChatShowTime(messages, index);
+            return UIGlobalMessageItem.Measure(messages[index], measureText, lastWidth, maxTextWidth, shouldShowTime ? timeHeight : 0f);
         }
 
         private Vector2 GetMessageSize(int index)

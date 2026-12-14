@@ -1,5 +1,6 @@
 ﻿using Assets.Scripts.Manager;
 using Assets.Scripts.Service;
+using Assets.Scripts.UI.Plugins;
 using NetMessage;
 using System.Collections;
 using System.Collections.Generic;
@@ -19,9 +20,12 @@ namespace Assets.Scripts.UI.Friend
     }
     public class UIFriendPanel : UIWindow
     {
+        [Header("Layout配置")]
+        [SerializeField]private VirtualGridLayoutGroup requestsLayout;
+
         [Header("预制体")]
         [SerializeField] private UIFriendInfoItem friendInfoItemPrefab;
-        [SerializeField] private UIFriendRequestInfoItem friendRequestInfoItemPrefab;
+        //[SerializeField] private UIFriendRequestInfoItem friendRequestInfoItemPrefab;
         [SerializeField] private UISearchPlayerInfoItem searchPlayerInfoItemPrefab;
 
         [Header("UI配置")]
@@ -36,8 +40,10 @@ namespace Assets.Scripts.UI.Friend
         [SerializeField] private Button searchButton;
 
         private Dictionary<string, UIFriendInfoItem> friendInfoItems = new Dictionary<string, UIFriendInfoItem>();
-        private Dictionary<long, UIFriendRequestInfoItem> requestInfoItems = new Dictionary<long, UIFriendRequestInfoItem>();
+        //private Dictionary<long, UIFriendRequestInfoItem> requestInfoItems = new Dictionary<long, UIFriendRequestInfoItem>();
         private Dictionary<string, UISearchPlayerInfoItem> searchInfoItems = new Dictionary<string, UISearchPlayerInfoItem>();
+
+        private List<FriendRequestInfo> requestList = new List<FriendRequestInfo>();
 
         private readonly List<UIFriendInfoItem> sortBuffer = new List<UIFriendInfoItem>();
         private void Awake()
@@ -52,20 +58,49 @@ namespace Assets.Scripts.UI.Friend
         {
             base.OnOpen();
             InitPanel();
-            ChatService.Instance.SendGetConversation();
+            //ChatService.Instance.SendGetConversation();
         }
         private void InitPanel()
         {
             FriendManager.Instance.OnFriendChange += ChangeFriend;
             FriendManager.Instance.OnRemoveFriend += RemoveFriend;
-            FriendManager.Instance.OnRequestChange += ChangeRequest;
-            FriendManager.Instance.OnRemoveRequest += RemoveRequest;
+            //FriendManager.Instance.OnRequestChange += ChangeRequest;
+            //FriendManager.Instance.OnRemoveRequest += RemoveRequest;
             FriendManager.Instance.OnUpdateSearchedInfo += UpdateSearchInfo;
 
+            FriendManager.Instance.OnRequestsChanged += RefreshRequestList;
+
             FriendService.Instance.OnSearchFinished += ShowSearchInfo;
+
+            requestsLayout.VisibleItemsChanged += RefreshRequestItems;
+
             FriendManager.Instance.CallActionForCurrentData();
+
+            RefreshRequestList();
+
             currentPanel = CurrentPanel.Search;
             ChangePanel(0);
+        }
+        private void RefreshRequestList()
+        {
+            requestList = FriendManager.Instance.GetRequests();
+            requestsLayout.Refresh(requestList.Count);
+        }
+        private void RefreshRequestItems()
+        {
+            foreach (var pair in requestsLayout.VisibleItems)
+            {
+                int index = pair.Key;
+                if (index < 0 || index >= requestList.Count)
+                {
+                    continue;
+                }
+                UIFriendRequestInfoItem item = pair.Value.GetComponent<UIFriendRequestInfoItem>();
+                if (item == null) continue;
+
+                FriendRequestInfo info = requestList[index];
+                item.SetInfo(info.Id, info.requesterID, info.requesterNickname, info.createTime, info.requestMainCharacterID);
+            }
         }
         public void ChangePanel(int num)
         {
@@ -138,24 +173,6 @@ namespace Assets.Scripts.UI.Friend
             }
             return string.CompareOrdinal(a.UserID, b.UserID);
         }
-        private void ChangeRequest(FriendRequestInfo info)
-        {
-            Debug.Log("生成/修改好友请求");
-            if(!requestInfoItems.TryGetValue(info.Id,out var item))
-            {
-                item = Instantiate(friendRequestInfoItemPrefab, panelContents[(int)CurrentPanel.Request]);
-                requestInfoItems.Add(info.Id, item);
-            }
-            item.SetInfo(info.Id, info.requesterID, info.requesterNickname, info.createTime, info.requestMainCharacterID);
-        }
-        private void RemoveRequest(long id)
-        {
-            if(requestInfoItems.TryGetValue(id,out var item))
-            {
-                Destroy(item.gameObject);
-                requestInfoItems.Remove(id);
-            }
-        }
         private void ShowSearchInfo(List<PlayerSearchInfo> infos)
         {
             //Debug.Log($"生成玩家查询结果");
@@ -194,11 +211,8 @@ namespace Assets.Scripts.UI.Friend
         }
         private void ClearRequest()
         {
-            foreach(var item in  requestInfoItems)
-            {
-                Destroy(item.Value.gameObject);
-            }
-            requestInfoItems.Clear();
+            requestList.Clear();
+            requestsLayout.Refresh(0);
         }
         private void ClearData()
         {
@@ -212,11 +226,13 @@ namespace Assets.Scripts.UI.Friend
 
             FriendManager.Instance.OnFriendChange -= ChangeFriend;
             FriendManager.Instance.OnRemoveFriend -= RemoveFriend;
-            FriendManager.Instance.OnRequestChange -= ChangeRequest;
-            FriendManager.Instance.OnRemoveRequest -= RemoveRequest;
+
+            FriendManager.Instance.OnRequestsChanged -= RefreshRequestList;
             FriendManager.Instance.OnUpdateSearchedInfo -= UpdateSearchInfo;
 
             FriendService.Instance.OnSearchFinished -= ShowSearchInfo;
+
+            requestsLayout.VisibleItemsChanged -= RefreshRequestItems;
 
             searchInput.text = string.Empty;
             ClearSearchInfos();

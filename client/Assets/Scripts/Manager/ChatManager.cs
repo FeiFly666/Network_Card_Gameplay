@@ -1,4 +1,5 @@
 using Assets.Scripts.Manager;
+using Assets.Scripts.RedDot;
 using Common;
 using Common.Model;
 using NetMessage;
@@ -36,10 +37,22 @@ namespace Assets.Scripts.Service
         }
         public void ClearChatData()
         {
+            foreach (long conversationID in m_conversations.Keys)
+            {
+                RedDotSystem.Instance.RemoveActiveNode(RedDotKeys.PrivateConversation(conversationID));
+            }
             m_conversations.Clear();
             m_conversationMessages.Clear();
             m_globalMessages.Clear();
             m_receivedMessageIDs.Clear();
+        }
+
+        private void SyncConversationRedDot(PrivateConversationData data)
+        {
+            string key = RedDotKeys.PrivateConversation(data.conversationID);
+
+            RedDotSystem.Instance.AddChildNode(RedDotKeys.PrivateChat,key);
+            RedDotSystem.Instance.SetState(key,data.unreadMessageNum > 0);
         }
         //ÆúÓÃ
         public void NewChatRecieve(string id, string message)
@@ -103,6 +116,7 @@ namespace Assets.Scripts.Service
                         {
                             conversation.unreadMessageNum++;
                         }
+                        SyncConversationRedDot(conversation);
                     }
                     else
                     {
@@ -171,6 +185,8 @@ namespace Assets.Scripts.Service
                 return;
 
             m_conversations[data.conversationID] = data;
+
+            SyncConversationRedDot(data);
             OnNewConversationReceived?.Invoke(data);
         }
         public void ClearConversationUnread(long conversationID)
@@ -182,6 +198,8 @@ namespace Assets.Scripts.Service
 
             if (conversation.unreadMessageNum == 0) return;
             conversation.unreadMessageNum = 0;
+
+            SyncConversationRedDot(conversation);
 
             OnNewConversationReceived?.Invoke(conversation);
         }

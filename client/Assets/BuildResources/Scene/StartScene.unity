@@ -4548,6 +4548,7 @@ GameObject:
   - component: {fileID: 3925007062962620733}
   - component: {fileID: 2525561923149245331}
   - component: {fileID: 5714781817246468259}
+  - component: {fileID: 5714781817246468260}
   m_Layer: 5
   m_Name: FriendButton
   m_TagString: Untagged
@@ -5358,6 +5359,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 874da1dbe3f8ced48a4a3aba014c20e1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &5714781817246468260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1527921914953210601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd853f616116665419c19b450f79f3ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  target: {fileID: 0}
+  registerMode: 0
+  nodeKey: Friend
 --- !u!224 &6084570835269957794
 RectTransform:
   m_ObjectHideFlags: 0

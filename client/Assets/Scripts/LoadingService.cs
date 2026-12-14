@@ -1,4 +1,5 @@
 ﻿using Assets.Scripts.Manager;
+using Assets.Scripts.RedDot;
 using Assets.Scripts.Service;
 using Assets.Scripts.Util;
 using Common.Network;
@@ -52,6 +53,7 @@ namespace Assets.Scripts
                 BattleService.Instance.Init();
 
                 FriendService.Instance.Init();
+                FriendManager.Instance.Init();
 
                 SpecialEffectsService.Instance.Init();
                 SpecialEffectsManager.Instance.Init();
@@ -97,6 +99,10 @@ namespace Assets.Scripts
             }
 #endif
 
+        }
+        private void LateUpdate()
+        {
+            RedDotSystem.Instance.FlushPending();
         }
         private void StartHeart()
         {

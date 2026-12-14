@@ -17,6 +17,7 @@ using UnityEngine.UIElements;
 using HybridCLR;
 using System.Reflection;
 using Assets.Scripts.Service;
+using Assets.Scripts.RedDot;
 
 namespace Assets.Scripts.HotUpdate
 {
@@ -759,6 +760,7 @@ namespace Assets.Scripts.HotUpdate
             }
             MessageBox.Init();
             InputFieldBox.Init();
+            RedDotSystem.Instance.Init();
             ProgressBox.Init(()=>
             {
                 updateProgressBox = ProgressBox.GetProgressBox();

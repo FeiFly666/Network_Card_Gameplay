@@ -1,6 +1,7 @@
 ﻿using Assets.Scripts.Manager;
 using Assets.Scripts.Service;
 using Assets.Scripts.UI.Plugins;
+using Assets.Scripts.Util;
 using NetMessage;
 using System;
 using System.Collections;
@@ -263,7 +264,7 @@ namespace Assets.Scripts.UI.Friend
                 if (item == null) continue;
 
                 var size = CalculateMessageSize(index);
-                item.SetInfo(messages[index], size.itemSize, size.bubbleSize, ShouldShowTime(index), timeHeight);
+                item.SetInfo(messages[index], size.itemSize, size.bubbleSize, size.showTime, timeHeight);
             }
         }
 
@@ -325,38 +326,24 @@ namespace Assets.Scripts.UI.Friend
             return CalculateMessageSize(index).itemSize;
         }
         //AI写的
-        private (Vector2 itemSize, Vector2 bubbleSize)CalculateMessageSize(int index)
+        private (Vector2 itemSize, Vector2 bubbleSize, bool showTime)CalculateMessageSize(int index)
         {
             ChatMessageData message = messages[index];
 
-            string text = message.Content ?? string.Empty;
-
             float itemWidth = Mathf.Max(1f,messageScrollView.content.rect.width - messagesLayout.padding.horizontal);
 
-            float horizontalPadding = 30f;
-            float verticalPadding = 20f;
+            float maxTextWidth = Mathf.Max(1f, Mathf.Min(messageTextWidth, itemWidth - 20f - 80f - 15f - 20f - 30f));
 
-            float maxTextWidth = Mathf.Max(1f, Mathf.Min(messageTextWidth, itemWidth - 20f - 80f - 15f - 20f - horizontalPadding));
+            Vector2 bubbleSize = UIUtil.CalculateBubbleSize(measureText, message.Content, maxTextWidth, minBubbleWidth, minBubbleHeight);
+            float itemHeight = Mathf.Max(minMessageHeight, Mathf.Max(80f, bubbleSize.y) + 20f);
 
-            Vector2 originalSize = measureText.GetPreferredValues(text, Mathf.Infinity, Mathf.Infinity);
-
-            float textWidth = Mathf.Min(Mathf.Ceil(originalSize.x) + 1f, maxTextWidth);
-            float bubbleWidth = Mathf.Min(Mathf.Max(minBubbleWidth, textWidth + horizontalPadding), maxTextWidth + horizontalPadding);
-
-            Vector2 preferredSize = measureText.GetPreferredValues(text, bubbleWidth - horizontalPadding, Mathf.Infinity);
-
-            float bubbleHeight = Mathf.Max(minBubbleHeight, Mathf.Ceil(preferredSize.y) + verticalPadding);
-            float itemHeight = Mathf.Max(minMessageHeight, Mathf.Max(80f, bubbleHeight) + 20f);
-
-            if (ShouldShowTime(index))
+            bool showTime = UIUtil.ShouldChatShowTime(messages, index);
+            if (showTime)
             {
                 itemHeight += timeHeight;
             }
 
-            return (
-                new Vector2(itemWidth, itemHeight),
-                new Vector2(bubbleWidth, bubbleHeight)
-            );
+            return (new Vector2(itemWidth, itemHeight), bubbleSize, showTime);
         }
 
         private bool IsAtBottom()
@@ -372,20 +359,6 @@ namespace Assets.Scripts.UI.Friend
             float distanceToBottom = messageScrollView.verticalNormalizedPosition * scrollableHeight;
 
             return distanceToBottom <= 5f;
-        }
-        private bool ShouldShowTime(int index)
-        {
-            if (index == 0) return true;
-
-            long currentTime = messages[index].serverTime;
-            long previousTime = messages[index - 1].serverTime;
-
-            if (currentTime - previousTime > 3 * 60 * 1000) return true;
-
-            DateTime currentDate = DateTimeOffset.FromUnixTimeMilliseconds(currentTime).LocalDateTime.Date;
-            DateTime previousDate = DateTimeOffset.FromUnixTimeMilliseconds(previousTime).LocalDateTime.Date;
-
-            return currentDate != previousDate;
         }
     }
 }

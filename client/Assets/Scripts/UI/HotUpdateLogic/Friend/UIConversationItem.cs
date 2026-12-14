@@ -1,4 +1,5 @@
 ﻿using Assets.Scripts.Manager;
+using Assets.Scripts.RedDot;
 using NetMessage;
 using System;
 using System.Collections;
@@ -18,12 +19,15 @@ namespace Assets.Scripts.UI.Friend
         [SerializeField] private GameObject selectedBackground;
         [SerializeField] private int lastMessageShowLength = 10;
 
+        [SerializeField] private RedDotRegister redDotRegister;
+
         [SerializeField] private Button selectButton;
         private PrivateConversationData conversation;
         private Action<PrivateConversationData> onSelected;
         private void Awake()
         {
             selectButton.onClick.AddListener(SelectConversation);
+            redDotRegister = GetComponent<RedDotRegister>();
         }
         public void SetInfo(PrivateConversationData data, bool isSelected, System.Action<PrivateConversationData> selectedAction)
         {
@@ -31,6 +35,9 @@ namespace Assets.Scripts.UI.Friend
             onSelected = selectedAction;
             if(userID != null)
                 userID.text = data.targetID;
+
+            redDotRegister.SetNodeKey(data.conversationID > 0? RedDotKeys.PrivateConversation(data.conversationID) : null);
+
             nickname.text = data.targetNickName;
 
             string showMessage = (data.lastMessageContent ?? string.Empty).Replace("\r", " ").Replace("\n", " ");

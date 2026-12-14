@@ -131,6 +131,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6598185318189756630}
   - component: {fileID: 2067586936744105383}
+  - component: {fileID: 9018583101653860488}
   m_Layer: 5
   m_Name: UIFriendRequestItem
   m_TagString: Untagged
@@ -182,6 +183,22 @@ MonoBehaviour:
   greenButton: {fileID: 4966024118374205319}
   redButton: {fileID: 8970474299730122614}
   mainCharacterPic: {fileID: 5460905260330516423}
+  redDotRegister: {fileID: 0}
+--- !u!114 &9018583101653860488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428305557449417736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd853f616116665419c19b450f79f3ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  target: {fileID: 0}
+  registerMode: 1
+  nodeKey: 
 --- !u!1 &821359921438291859
 GameObject:
   m_ObjectHideFlags: 0
