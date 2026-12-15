@@ -1,5 +1,6 @@
 ﻿using Assets.Scripts.Manager;
 using Assets.Scripts.Service;
+using Assets.Scripts.UI.Rooms;
 using Assets.Scripts.Util;
 using Common.Model;
 using System;
@@ -35,7 +36,10 @@ namespace Assets.Scripts.UI.Main
 
         private void SendMatch()
         {
-            RoomService.Instance.SendMatchRequest();
+            UIManager.Instance.ShowUI<UIRoom>("UIRoomPanel", room =>
+            {
+                RoomService.Instance.SendMatchRequest();
+            });
         }
 
         private void OnPlayerEnterScene()

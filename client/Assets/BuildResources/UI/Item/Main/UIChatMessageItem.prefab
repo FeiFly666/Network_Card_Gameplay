@@ -162,7 +162,7 @@ GameObject:
   - component: {fileID: 1816467177596194387}
   - component: {fileID: 8277397149038476593}
   m_Layer: 5
-  m_Name: UIGlobalMessageItem
+  m_Name: UIChatMessageItem
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

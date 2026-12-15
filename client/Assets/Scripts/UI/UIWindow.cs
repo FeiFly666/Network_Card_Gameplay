@@ -12,7 +12,7 @@ namespace Assets.Scripts.UI
         [SerializeField] public string id;
         [SerializeField] public float sleepTime;
         [SerializeField] public UILayer layer;
-        [SerializeField] private Transform hoverRoot;
+        [SerializeField] protected Transform hoverRoot;
         [SerializeField] private bool UseOpenAnim = true;
         [SerializeField] private bool UseCloseAnim = true;
 
@@ -20,7 +20,7 @@ namespace Assets.Scripts.UI
         private Vector2 minScale = new Vector2(0.02f, 0.02f);
         private CanvasGroup canvasGroup;
 
-        private Tween hoverTween;
+        protected Tween hoverTween;
         public void Init()
         {
             canvasGroup = this.AddComponent<CanvasGroup>();

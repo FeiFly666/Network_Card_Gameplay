@@ -2,6 +2,7 @@ using Assets.Scripts.Manager;
 using Assets.Scripts.RedDot;
 using Common;
 using Common.Model;
+using Common.Network;
 using NetMessage;
 using System.Collections;
 using System.Collections.Generic;
@@ -31,10 +32,26 @@ namespace Assets.Scripts.Service
 
         public event System.Action<string, string, long, bool, bool> OnPrivateHistoryReceived;
 
+        private bool hasSubscribe = false;
+
         public void Init()
         {
             ClearChatData();
+
+            if (hasSubscribe) return;
+            MessageDispatcher.Instance.Subscribe<BattleEnter>(OnEnterBattle);
+
+            NetClient.Instance.OnDisconnected += RoomManager.Instance.EndRoomChat;
+
+            hasSubscribe = true;
         }
+
+        private void OnEnterBattle(ISession session, BattleEnter message)
+        {
+            if (message == null || !message.Success) return;
+            RoomManager.Instance.EndRoomChat();
+        }
+
         public void ClearChatData()
         {
             foreach (long conversationID in m_conversations.Keys)
@@ -45,6 +62,8 @@ namespace Assets.Scripts.Service
             m_conversationMessages.Clear();
             m_globalMessages.Clear();
             m_receivedMessageIDs.Clear();
+
+            RoomManager.Instance.EndRoomChat();
         }
 
         private void SyncConversationRedDot(PrivateConversationData data)
@@ -126,12 +145,7 @@ namespace Assets.Scripts.Service
                     OnNewPrivateMessageReceived?.Invoke(newMessage.conversationID, newMessage);
                     break;
                 case ChatChannel.ChatChannelRoom:
-                    if (string.IsNullOrWhiteSpace(newMessage.roomChatID))
-                    {
-                        return;
-                    }
-
-                    if (!m_receivedMessageIDs.Add((newMessage.Channel, newMessage.messageID))) return;
+                    if (!RoomManager.Instance.AddRoomMessage(newMessage)) return;
 
                     OnNewRoomMessageReceived?.Invoke(newMessage);
                     break;
