@@ -2,10 +2,10 @@
   "effect1": {
     "DataID": "effect1",
     "Name": "回复I",
-    "Description": "回复1点血量",
+    "Description": "回复2点血量",
     "ApplyType": 0,
     "EffectType": 0,
-    "Param": 1,
+    "Param": 2,
     "ParamStr": "",
     "Duration": 0
   },
@@ -52,10 +52,10 @@
   "effect6": {
     "DataID": "effect6",
     "Name": "回复II",
-    "Description": "回复2点血量",
+    "Description": "回复3点血量",
     "ApplyType": 0,
     "EffectType": 0,
-    "Param": 2,
+    "Param": 3,
     "ParamStr": "",
     "Duration": 0
   },
@@ -235,7 +235,7 @@
     "Description": "",
     "ApplyType": 0,
     "EffectType": 3,
-    "Param": 4,
+    "Param": 3,
     "ParamStr": "",
     "Duration": 0
   },
@@ -245,7 +245,17 @@
     "Description": "",
     "ApplyType": 0,
     "EffectType": 3,
-    "Param": 2,
+    "Param": 1,
+    "ParamStr": "",
+    "Duration": 0
+  },
+  "effect24": {
+    "DataID": "effect24",
+    "Name": "",
+    "Description": "增强用即时回血",
+    "ApplyType": 0,
+    "EffectType": 0,
+    "Param": 1,
     "ParamStr": "",
     "Duration": 0
   }

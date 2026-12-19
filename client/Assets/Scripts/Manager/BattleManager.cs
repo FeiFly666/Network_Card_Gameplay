@@ -17,6 +17,9 @@ namespace Assets.Scripts.Manager
         private float leftTime;
         private BattlePhase currentPhase;
         public BattlePhase CurrentPhase { get { return currentPhase; } }
+
+        public int CurrentRound => currentRound;
+
         public Action<int> OnRoundChanged;
         public Action<int, float, BattlePhase> OnRoundSync;
         public Action OnSubmitPhaseChanged;
@@ -33,7 +36,15 @@ namespace Assets.Scripts.Manager
         }
         public void SetRoundInfo(BattleRoundStartBroadcast broadcast)
         {
+            if (broadcast.Round <= currentRound)
+            {
+                return;
+            }
             currentRound = broadcast.Round;
+
+            BattleService.Instance.ClearCharacterPendings();
+
+            BattleCharacterManager.Instance.ClearAllCharacterActions();
 
             OnRoundChanged?.Invoke(currentRound);
         }
@@ -51,6 +62,8 @@ namespace Assets.Scripts.Manager
                 currentPhase = sync.State;
                 if (lastPhase == BattlePhase.PhasePrepare)
                 {
+                    BattleService.Instance.ClearCharacterPendings();
+                    BattleCharacterManager.Instance.ClearCharacterLocks();
                     OnSubmitPhaseChanged?.Invoke();
                 }
                 else if(lastPhase == BattlePhase.PhaseAction)

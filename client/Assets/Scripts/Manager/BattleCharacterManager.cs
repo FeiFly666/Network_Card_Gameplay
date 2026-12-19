@@ -80,6 +80,23 @@ namespace Assets.Scripts.Manager
             hoveredCharacter = null;
             //OnPointerEnterCharacter += OnPointerEnterCharacterFunc;
         }
+        public void ClearAllCharacterActions()
+        {
+            m_lockedCharacters.Clear();
+
+            foreach (var character in m_allCharacters)
+            {
+                if (character == null || character.isDead)
+                {
+                    continue;
+                }
+                character.ForceClearState();
+            }
+        }
+        public void ClearCharacterLocks()
+        {
+            m_lockedCharacters.Clear();
+        }
         public BattleTargets GetBattleTargets(BattleCharacter owner, int targetID, TargetType targetType)
         {
             BattleTargets result = new BattleTargets();
@@ -247,7 +264,7 @@ namespace Assets.Scripts.Manager
 
         public void SendRemoveCharacterRequest(int characterID)
         {
-            if (!m_lockedCharacters.Add(characterID)) return;
+            if (!TryLockCharacter(characterID)) return;
             BattleService.Instance.SendRemoveCharacter(characterID,(success)=>
             {
                 OnRecieveCharacterRemoveResponse(characterID, success);
@@ -256,7 +273,7 @@ namespace Assets.Scripts.Manager
         public void SendCharacterDefendRequest(BattleCharacter character)
         {
             int id = character.character.ID;
-            if (!m_lockedCharacters.Add(id)) return;
+            if (!TryLockCharacter(id)) return;
 
             BattleService.Instance.SendCharacterDefend(character.character.ID,(success)=>
             {
@@ -266,7 +283,7 @@ namespace Assets.Scripts.Manager
         public void SendCharacterAttackRequest(BattleCharacter character, int targetID)
         {
             int id = character.character.ID;
-            if (!m_lockedCharacters.Add(id)) return;
+            if (!TryLockCharacter(id)) return;
 
             BattleService.Instance.SendCharacterAttack(character.character.ID, targetID, (success) =>
             {
@@ -276,7 +293,7 @@ namespace Assets.Scripts.Manager
         public void SendCharacterSkillRequest(BattleCharacter character, int targetID = -1)
         {
             int id = character.character.ID;
-            if (!m_lockedCharacters.Add(id)) return;
+            if (!TryLockCharacter(id)) return;
             BattleService.Instance.SendCharacterSkill(character.character.ID, (success) =>
             {
                 OnRecieveCharacterSkillResponse(id, targetID, success);
@@ -287,12 +304,23 @@ namespace Assets.Scripts.Manager
             if (character.state == BattleCharacterState.None) return;
 
             int id = character.character.ID;
-            if (!m_lockedCharacters.Add(id)) return;
+            if (!TryLockCharacter(id)) return;
 
             BattleService.Instance.SendCharacterCancleAction(character.character.ID, (success) =>
             {
                 OnRecieveCharacterCancleResponse(id, success);
             });
+        }
+        /// <summary>
+        /// 尝试锁定角色并提交操作
+        /// </summary>
+        private bool TryLockCharacter(int characterID)
+        {
+            if (BattleManager.Instance.CurrentPhase != BattlePhase.PhasePrepare) return false;
+            if (!TryGetPlayerCharacter(characterID, out var character)) return false;
+            if (character == null || character.isDead) return false;
+
+            return m_lockedCharacters.Add(characterID);
         }
         public void AddNewCharacter(int id, string dataID, string ownerID, bool isMain, BattleCharacterSnapshot snapshot = null)
         {
@@ -356,18 +384,17 @@ namespace Assets.Scripts.Manager
         {
             m_allCharacters.Sort((a,b)=>
             {
-                int Aid = a.character.ID;
-                int Bid = b.character.ID;
-
-                int Aspeed = a.character.CurSpeed;
-                int Bspeed = b.character.CurSpeed;
-
-                if(Aspeed != Bspeed)
+                if (a.character.CurSpeed != b.character.CurSpeed)
                 {
-                    return Bspeed.CompareTo(Aspeed);
+                    return b.character.CurSpeed.CompareTo(a.character.CurSpeed);
                 }
 
-                return Aid.CompareTo(Bid);
+                if (a.character.data.Speed != b.character.data.Speed)
+                {
+                    return b.character.data.Speed.CompareTo(a.character.data.Speed);
+                }
+
+                return a.character.ID.CompareTo(b.character.ID);
             });
             for(int i = 0; i< m_allCharacters.Count; i++)
             {

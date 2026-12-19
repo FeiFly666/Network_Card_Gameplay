@@ -27,7 +27,8 @@ namespace Assets.Scripts.Manager
         public Dictionary<string, Sprite> cardImages = new Dictionary<string, Sprite>();
         public Dictionary<string, Color> cardBgColors = new Dictionary<string, Color>();
         public Dictionary<EffectType, Sprite> buffImages = new Dictionary<EffectType, Sprite>();
-        public Dictionary<EffectType, EffectObject> buffVFXs = new Dictionary<EffectType, EffectObject>();
+        public Dictionary<EffectType, EffectObject> attributeGainVFXs = new Dictionary<EffectType, EffectObject>();
+        public Dictionary<EffectType, EffectObject> attributeLossVFXs = new Dictionary<EffectType, EffectObject>();
         public Dictionary<int, EffectObject> VFXs = new Dictionary<int, EffectObject>();
         public Dictionary<string, Sprite> profilePictures = new Dictionary<string, Sprite>();
         public Dictionary<string, Sprite> specialEffectPictures = new Dictionary<string, Sprite>();
@@ -96,82 +97,43 @@ namespace Assets.Scripts.Manager
         }
         private void LoadVisualContainerForEditor()
         {
-            VisualContainer VisualContianer = Resources.Load<VisualContainer>(sOPath + "VisualContainer");
+            VisualContainer VisualContainer = Resources.Load<VisualContainer>(sOPath + "VisualContainer");
 
             cardImages.Clear();
             buffImages.Clear();
 
-            foreach (var cardInfo in VisualContianer.CardImages)
+            foreach (var cardInfo in VisualContainer.CardImages)
             {
-                if (!cardImages.ContainsKey(cardInfo.id))
-                {
-                    cardImages.Add(cardInfo.id, cardInfo.icon);
-                }
-                else
-                {
-                    //Debug.LogWarning($"Duplicate card id: {cardImg.id}");
-                    cardImages[cardInfo.id] = cardInfo.icon;
-                }
-                if(!cardBgColors.ContainsKey (cardInfo.id))
-                {
-                    cardBgColors.Add(cardInfo.id, cardInfo.bgColor);
-                }
-                else
-                {
-                    cardBgColors[cardInfo.id] = cardInfo.bgColor;
-                }
+                cardImages[cardInfo.id] = cardInfo.icon;
+                cardBgColors[cardInfo.id] = cardInfo.bgColor;
             }
 
-            foreach (var buffImg in VisualContianer.BuffImages)
+            foreach (var buffImg in VisualContainer.BuffImages)
             {
-                if (!buffImages.ContainsKey(buffImg.type))
-                {
-                    buffImages.Add(buffImg.type, buffImg.icon);
-                }
-                else
-                {
-                    //Debug.LogWarning($"Duplicate buff id: {buffImg.id}");
-                    buffImages[buffImg.type] = buffImg.icon;
-                }
+                buffImages[buffImg.type] = buffImg.icon;
             }
 
-            foreach(var buffVFX in  VisualContianer.BuffVFXs)
+            foreach (var buffVFX in VisualContainer.BuffVFXs)
             {
-                if (!buffImages.ContainsKey(buffVFX.type))
-                {
-                    buffVFXs.Add(buffVFX.type, buffVFX.effect.GetComponent<EffectObject>());
-                }
-                else
-                {
-                    //Debug.LogWarning($"Duplicate buff id: {buffImg.id}");
-                    buffVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
-                }
+                attributeGainVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
             }
 
-            foreach (var vfx in VisualContianer.VFXs) 
+            foreach (var buffVFX in VisualContainer.BuffVFXsDown)
             {
-                if(!VFXs.ContainsKey(vfx.id))
-                {
-                    VFXs.Add(vfx.id, vfx.effect.GetComponent<EffectObject>());
-                }
-                else
-                {
-                    VFXs[vfx.id] = vfx.effect.GetComponent<EffectObject>();
-                }
+                attributeLossVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
             }
 
-            foreach(var picture in VisualContianer.profilePics)
+            foreach (var vfx in VisualContainer.VFXs)
             {
-                if(!profilePictures.ContainsKey(picture.characterID))
-                {
-                    profilePictures.Add(picture.characterID, picture.picture);
-                }
-                else
-                {
-                    profilePictures[picture.characterID] = picture.picture;
-                }
+                VFXs[vfx.id] = vfx.effect.GetComponent<EffectObject>();
+            }
+
+            foreach (var picture in VisualContainer.profilePics)
+            {
+                profilePictures[picture.characterID] = picture.picture;
             }
             InitPools();
+            LoadCharacterPrefab();
         }
         private void LoadCharacterPrefabForEditor()
         {
@@ -286,7 +248,8 @@ namespace Assets.Scripts.Manager
                 cardImages.Clear();
                 cardBgColors.Clear();
                 buffImages.Clear();
-                buffVFXs.Clear();
+                attributeGainVFXs.Clear();
+                attributeLossVFXs.Clear();
                 VFXs.Clear();
                 profilePictures.Clear();
 
@@ -303,7 +266,12 @@ namespace Assets.Scripts.Manager
 
                 foreach (var buffVFX in VisualContainer.BuffVFXs)
                 {
-                    buffVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
+                    attributeGainVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
+                }
+
+                foreach (var buffVFX in VisualContainer.BuffVFXsDown)
+                {
+                    attributeLossVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
                 }
 
                 foreach (var vfx in VisualContainer.VFXs)
@@ -354,14 +322,18 @@ namespace Assets.Scripts.Manager
         }
         private void InitPools()
         {
-            foreach(var vfx in buffVFXs.Values)
+            foreach(var vfx in attributeGainVFXs.Values)
             {
                 PoolManager.Instance.CreateGameObjectPool<EffectObject>(vfx, 5, 3);
             }
-            foreach(var vfx in VFXs.Values)
+            foreach (var vfx in attributeLossVFXs.Values)
+            {
+                PoolManager.Instance.CreateGameObjectPool<EffectObject>(vfx, 5, 3);
+            }
+            foreach (var vfx in VFXs.Values)
             {
                 PoolManager.Instance.CreateGameObjectPool<EffectObject>(vfx, 2, 1);
-            }
+            }            
         }
     }
 }

@@ -16,9 +16,10 @@ namespace Assets.Scripts.Util
     public static class VFXPlayer
     {
         //播放属性变化特效
-        public static void Play(Vector2 playPosition, EffectType effectType, Transform follow = null)
+        public static void Play(Vector2 playPosition, EffectType effectType, Transform follow = null, bool isGain = true)
         {
-            EffectObject effectPrefab = DataManager.Instance.buffVFXs[effectType];
+            EffectObject effectPrefab = isGain ? DataManager.Instance.attributeGainVFXs[effectType]
+                : DataManager.Instance.attributeLossVFXs[effectType];
             if (effectPrefab == null) { return; }
             EffectObject effect = PoolManager.Instance.GetGameObject<EffectObject>(effectPrefab.gameObject.GetInstanceID());
 

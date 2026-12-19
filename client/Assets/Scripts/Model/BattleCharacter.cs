@@ -85,7 +85,6 @@ namespace Assets.Scripts.Model
 
             originalSprite = characterRenderer.sprite;
             originalWeaponActive = weaponObj.activeSelf;
-
         }
         private void OnEnable()
         {
@@ -191,7 +190,8 @@ namespace Assets.Scripts.Model
         public void ChangeValue(EffectType effectType, int param)
         {
             bool needVFX = false;
-            if (param > 0) needVFX = true;
+            if (param > 0 || (param < 0 && DataManager.Instance.attributeLossVFXs.ContainsKey(effectType))) 
+                needVFX = true;
             switch (effectType)
             {
                 case EffectType.Health:
@@ -231,14 +231,14 @@ namespace Assets.Scripts.Model
 
             if (needVFX)
             {
-                Vector2 playPos = effectType == EffectType.MP ? Vector2.zero : this.transform.position;
+                Vector2 playPos = effectType == EffectType.Health ? this.transform.position : Vector2.zero;
 
-                if (effectType == EffectType.MP)
+                if (effectType == EffectType.Health)
                 {
-                    VFXPlayer.Play(playPos, effectType, followVFXRoot);
+                    VFXPlayer.Play(playPos + new Vector2(0, 0.25f), effectType, isGain: param > 0);
                 }
                 else
-                    VFXPlayer.Play(playPos + new Vector2(0, 0.25f), effectType);
+                    VFXPlayer.Play(playPos + new Vector2(-0.1f, 0.25f), effectType, followVFXRoot, isGain: param > 0);
 
                 m_lastPlayAttributeVFXTime = Time.time;
                 lastPlayAttributeType = effectType;

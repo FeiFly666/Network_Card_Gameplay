@@ -89,8 +89,8 @@ namespace Assets.Scripts.Util
         }
         private static void HandleCharacterAttributeChange(BattleEvent e)
         {
-            BuffEffectData effectData = DataManager.Instance.buffEffectData[e.paramS];
-            BattleCharacterManager.Instance.HandleCharacterAttributeChange(e.Id, effectData.EffectType, e.Param);
+            EffectType effectType = (EffectType)e.effectType;
+            BattleCharacterManager.Instance.HandleCharacterAttributeChange(e.Id, effectType, e.Param);
         }
     }
 }

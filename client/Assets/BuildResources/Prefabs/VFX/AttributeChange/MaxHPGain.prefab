@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 7676236873920465775}
   - component: {fileID: 334817484521523585}
   m_Layer: 0
-  m_Name: ManaVFX
+  m_Name: MaxHPGain
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -42,7 +42,7 @@ ParticleSystem:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6909454670981132465}
   serializedVersion: 8
-  lengthInSec: 0.8
+  lengthInSec: 1
   simulationSpeed: 1
   stopAction: 3
   cullingMode: 0
@@ -117,7 +117,7 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 0.8
+      scalar: 1
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -288,7 +288,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 1.2
+      scalar: 2.5
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -1429,8 +1429,8 @@ ParticleSystem:
     serializedVersion: 2
     enabled: 1
     mode: 1
-    timeMode: 0
-    fps: 60
+    timeMode: 2
+    fps: 16
     frameOverTime:
       serializedVersion: 2
       minMaxState: 1
@@ -1546,21 +1546,22 @@ ParticleSystem:
     uvChannelMask: -1
     rowMode: 1
     sprites:
-    - sprite: {fileID: -789037002, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -281795066, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -174005000, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: 1706282778, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: 491524640, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -337740850, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: 1315772949, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: 963649801, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -976460185, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -961257398, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -1011286780, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -743895468, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -1196513967, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -723303886, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
-    - sprite: {fileID: -216066178, guid: 1dce4b3351dbb6142a267cdf93240bd2, type: 3}
+    - sprite: {fileID: 1209748773, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -974559945, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: 632071733, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: 2084153523, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -466155286, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: 224572005, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -364487191, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -1825057701, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: 1724345302, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -168585453, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -2029876898, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -1689398324, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -1235240467, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -2032723897, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: -1377238772, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
+    - sprite: {fileID: 559385002, guid: 099a003e224919d45bddc2ab7f7b4ada, type: 3}
     flipU: 0
     flipV: 0
   VelocityModule:

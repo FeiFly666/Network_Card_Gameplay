@@ -15,6 +15,7 @@ namespace Assets.Scripts.SO
         public List<CardImage> CardImages = new List<CardImage>();
         public List<BuffImage> BuffImages = new List<BuffImage>();
         public List<BuffVFX> BuffVFXs = new List<BuffVFX>();
+        public List<BuffVFX> BuffVFXsDown = new List<BuffVFX>();
         public List<VFX> VFXs = new List<VFX>();
         public List<ProfilePicture> profilePics = new List<ProfilePicture>();
     }

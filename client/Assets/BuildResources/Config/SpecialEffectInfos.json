@@ -17,7 +17,7 @@
   "attack_follow_up": {
     "DataID": "attack_follow_up",
     "Name": "乘风",
-    "Description": "每次攻击增加连击次数，攻击被防御时重置"
+    "Description": "每次攻击增加连击次数，攻击被防御时重置（仅对敌攻击生效）"
   },
   "damage_reflect": {
     "DataID": "damage_reflect",

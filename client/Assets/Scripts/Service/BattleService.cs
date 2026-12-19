@@ -13,6 +13,9 @@ namespace Assets.Scripts.Service
     public class BattleService : Singleton<BattleService>
     {
         private Dictionary<int, Action<bool>> m_pendings = new Dictionary<int, Action<bool>>();
+
+        //actionID -> (提交时的回合, 回调)
+        private readonly Dictionary<int, (int round, Action<bool> callback)> m_characterPendings = new();
         private int currentAvailableActionID = 0;
 
         private Message battleActionMessage;
@@ -34,6 +37,7 @@ namespace Assets.Scripts.Service
         {
             //currentAvailableActionID = 0;
             m_pendings.Clear();
+            m_characterPendings.Clear();
         }
         private void InitBattleActionMessage()
         {
@@ -150,10 +154,12 @@ namespace Assets.Scripts.Service
 
             battleActionMessage.Request.battleAction.Action = action;
 
+            m_pendings.Add(action.actionID, callback);
+
             NetClient.Instance.Send(battleActionMessage);
             battleActionMessage.Request.battleAction = new BattleActionRequest();
 
-            m_pendings.Add(action.actionID, callback);
+            //m_pendings.Add(action.actionID, callback);
 
             return true;
         }
@@ -169,10 +175,12 @@ namespace Assets.Scripts.Service
 
             battleActionMessage.Request.battleAction.Action = action;
 
+            RegisterCharacterPending(action.actionID, callback);
+
             NetClient.Instance.Send(battleActionMessage);
             battleActionMessage.Request.battleAction = new BattleActionRequest();
 
-            m_pendings.Add(action.actionID, callback);
+            //m_pendings.Add(action.actionID, callback);
         }
         public void SendCharacterDefend(int characterID, Action<bool> callback)
         {
@@ -190,10 +198,12 @@ namespace Assets.Scripts.Service
 
             battleActionMessage.Request.battleAction.Action = action;
 
+            RegisterCharacterPending(action.actionID, callback);
+
             NetClient.Instance.Send(battleActionMessage);
             battleActionMessage.Request.battleAction = new BattleActionRequest();
 
-            m_pendings.Add(action.actionID, callback);
+            //m_pendings.Add(action.actionID, callback);
 
         }
         public void SendCharacterAttack(int attackID, int targetID, Action<bool> callback)
@@ -212,10 +222,12 @@ namespace Assets.Scripts.Service
 
             battleActionMessage.Request.battleAction.Action = action;
 
+            RegisterCharacterPending(action.actionID, callback);
+
             NetClient.Instance.Send(battleActionMessage);
             battleActionMessage.Request.battleAction = new BattleActionRequest();
 
-            m_pendings.Add(action.actionID, callback);
+            //m_pendings.Add(action.actionID, callback);
         }
         public void SendCharacterSkill(int attackID, Action<bool> callback, int targetID = -1)
         {
@@ -236,10 +248,12 @@ namespace Assets.Scripts.Service
 
             battleActionMessage.Request.battleAction.Action = action;
 
+            RegisterCharacterPending(action.actionID, callback);
+
             NetClient.Instance.Send(battleActionMessage);
             battleActionMessage.Request.battleAction = new BattleActionRequest();
 
-            m_pendings.Add(action.actionID, callback);
+            //m_pendings.Add(action.actionID, callback);
         }
         
         public void SendCharacterCancleAction(int characterID, Action<bool> callback)
@@ -258,24 +272,65 @@ namespace Assets.Scripts.Service
 
             battleActionMessage.Request.battleAction.Action = action;
 
+            RegisterCharacterPending(action.actionID, callback);
+
             NetClient.Instance.Send(battleActionMessage);
+            battleActionMessage.Request.battleAction = new BattleActionRequest();
+            //m_pendings.Add(action.actionID, callback);
+        }
+        /// <summary>
+        /// 注册角色操作回调，并记录请求所属回合
+        /// </summary>
+        private void RegisterCharacterPending(int actionID, Action<bool> callback)
+        {
+            int round = BattleManager.Instance.CurrentRound;
 
-            m_pendings.Add(action.actionID, callback);
-
-
+            m_characterPendings.Add(actionID, (round, callback));
+        }
+        /// <summary>
+        /// 清理已经过期的角色操作请求
+        /// </summary>
+        public void ClearCharacterPendings()
+        {
+            m_characterPendings.Clear();
         }
         private void OnRecieveBattleEventRespose(ISession sesion, BattleActionResponse response)
         {
             int actionID = response.actionID;
+           if(m_characterPendings.TryGetValue(actionID, out var pending))
+            {
+                m_characterPendings.Remove(actionID);
+                if(pending.round != BattleManager.Instance.CurrentRound)
+                {
+                    Debug.LogWarning($"忽略过期角色操作：actionID={actionID}, " + 
+                        $"请求回合={pending.round}, " + 
+                        $"当前回合={BattleManager.Instance.CurrentRound}");
+                    return;
+                }
+                if (BattleManager.Instance.CurrentPhase != BattlePhase.PhasePrepare)
+                {
+                    Debug.LogWarning($"忽略非准备阶段角色操作：actionID={actionID}");
+                    return;
+                }
+                if (!response.Success)
+                {
+                    MessageBox.Show(UI.Common.MessageType.Warning, response.Msg);
+                }
+                pending.callback?.Invoke(response.Success);
+
+                return;
+           }
             if (!m_pendings.TryGetValue(actionID, out var callback))
             {
                 return;
             }
+
+            m_pendings.Remove(actionID);
+
             if (!response.Success)
             {
                 MessageBox.Show(UI.Common.MessageType.Warning, response.Msg);
             }
-            m_pendings.Remove(actionID);
             callback?.Invoke(response.Success);
         }
         private void OnBattleEventRecieve(ISession session, BattleEventBroadcast broadcast)

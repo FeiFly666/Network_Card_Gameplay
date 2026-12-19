@@ -19,7 +19,7 @@
     "TargetType": 1,
     "Param": 1,
     "HitCount": 2,
-    "Cost": 4,
+    "Cost": 3,
     "AttributeEffectID": "",
     "BuffID": null
   },
@@ -29,7 +29,7 @@
     "Description": "为己方所有角色回复血量",
     "Type": 1,
     "TargetType": 4,
-    "Param": 4,
+    "Param": 2,
     "HitCount": 1,
     "Cost": 3,
     "AttributeEffectID": "",
@@ -43,7 +43,7 @@
     "TargetType": 3,
     "Param": 1,
     "HitCount": 3,
-    "Cost": 4,
+    "Cost": 5,
     "AttributeEffectID": "",
     "BuffID": null
   },

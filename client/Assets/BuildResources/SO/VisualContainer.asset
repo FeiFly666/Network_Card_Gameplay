@@ -73,15 +73,18 @@ MonoBehaviour:
   - type: 0
     effect: {fileID: 8472788096264403886, guid: 73f4b51f2fce1fa4b8eb9aaca35e4c6e, type: 3}
   - type: 1
-    effect: {fileID: 2889636994278402618, guid: 1021e1852573d174c97d6dc3470c9ce5, type: 3}
+    effect: {fileID: 6909454670981132465, guid: 0b4b33e5590249f468ba61b7ba049e0f, type: 3}
   - type: 2
-    effect: {fileID: 4823705003687202044, guid: e6a0ddbe55cd56041a936a0fbaddaad0, type: 3}
+    effect: {fileID: 6909454670981132465, guid: a4c54e58353ec814cb45e5e27d43d50d, type: 3}
   - type: 3
-    effect: {fileID: 7871396329572036783, guid: bc123cf5d2cbf514d90752e0e12be886, type: 3}
+    effect: {fileID: 6909454670981132465, guid: f95f5b29153851c43afde5fa79346cf9, type: 3}
   - type: 4
-    effect: {fileID: 1793735870733922374, guid: 0d4fc0bbd762e8645a775cadb5b1a4bd, type: 3}
+    effect: {fileID: 6909454670981132465, guid: 32b64d4601417c24daec33f34d8c59e6, type: 3}
   - type: 5
     effect: {fileID: 6909454670981132465, guid: 3cfb39dc35c815c41886e8aca846d81c, type: 3}
+  BuffVFXsDown:
+  - type: 2
+    effect: {fileID: 6909454670981132465, guid: 3992031183207fe49949ebe625c09b4a, type: 3}
   VFXs:
   - id: 41
     effect: {fileID: 7525491967679992508, guid: 326528500c33b414fa382a58064a710e, type: 3}

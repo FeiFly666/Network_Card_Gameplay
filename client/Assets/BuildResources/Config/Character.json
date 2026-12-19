@@ -30,7 +30,7 @@
     "MP": 4,
     "ATK": 2,
     "DEF": 2,
-    "Speed": 7,
+    "Speed": 9,
     "SkillID": "Character2_Skill",
     "SpecialEffectIDs": [
       "defend_add_mp_2",
@@ -45,11 +45,11 @@
     "AttackType": 2,
     "AttackHitCount": 1,
     "AttributeEffectID": "",
-    "HP": 4,
+    "HP": 5,
     "MP": 6,
     "ATK": 2,
     "DEF": 0,
-    "Speed": 6,
+    "Speed": 7,
     "SkillID": "Character4_Skill",
     "SpecialEffectIDs": [
       "death_mp_to_hp"
@@ -64,7 +64,7 @@
     "AttackHitCount": 3,
     "AttributeEffectID": "",
     "HP": 5,
-    "MP": 10,
+    "MP": 6,
     "ATK": 1,
     "DEF": 0,
     "Speed": 6,
@@ -81,9 +81,9 @@
     "AttributeEffectID": "Character5AttackEffect",
     "HP": 2,
     "MP": 4,
-    "ATK": 4,
-    "DEF": 8,
-    "Speed": 5,
+    "ATK": 3,
+    "DEF": 5,
+    "Speed": 8,
     "SkillID": "Character5_Skill",
     "SpecialEffectIDs": []
   }
