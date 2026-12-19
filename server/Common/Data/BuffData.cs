@@ -9,7 +9,8 @@ namespace Common.Data
         Power,
         Defence,
         Speed,
-        MP
+        MP,
+        None
     }
 
     public enum ApplyType//具体类型

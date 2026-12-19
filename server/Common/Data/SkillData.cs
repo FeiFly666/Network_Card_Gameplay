@@ -6,14 +6,14 @@ using System.Threading.Tasks;
 
 namespace Common.Data
 {
-    public enum SkillType
+    public enum AttackType
     {
         Damage,
         Heal,
         AttributeChange,
         AddBuff
     }
-    public enum SkillTargetType
+    public enum TargetType
     {
         Self,
         SelectEnemy,
@@ -26,11 +26,12 @@ namespace Common.Data
         public string DataID { get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
-        public SkillType Type { get; set; }
-        public SkillTargetType TargetType { get; set; }
+        public AttackType Type { get; set; }
+        public TargetType TargetType { get; set; }
         public int Param {  get; set; }
         public int HitCount { get; set; }
         public int Cost { get; set; }
+        public string AttributeEffectID { get; set; } = string.Empty;
         public string BuffID { get; set; }
 
     }

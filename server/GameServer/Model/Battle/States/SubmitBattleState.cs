@@ -54,13 +54,11 @@ namespace GameServer.Model.Battle.States
             }
             else//说明是不是实时反馈的行动
             {
-                if(CheckBattleAction(ctx))
+                if (!CheckBattleAction(ctx))
+                    return false;
+                if (action.chaActionType != CharacterActionType.ChaActionTypeNone)
                 {
                     room.pendingBattleActions[(ctx.playerID, action.Source.Id)] = action;
-                }
-                else
-                {
-                    return false;
                 }
             }
             return true;
@@ -196,7 +194,6 @@ namespace GameServer.Model.Battle.States
             {
                 case CharacterActionType.ChaActionTypeNone:
                     {
-                        
                         int characterID = action.Source.Id;
                         Console.WriteLine($"battle room {room.ID} : character {characterID} send cancel action request");
                         if(room.pendingBattleActions.ContainsKey((playerID, characterID)))
@@ -221,102 +218,79 @@ namespace GameServer.Model.Battle.States
                     {
                         int attackerID = action.Source.Id;
 
-                        if(action.Target == null) return false;
-
-                        int targetID = action.Target.Id;
-
                         if (!room.players[playerID].battlePlayer.characters.ContainsKey(attackerID))
                         {
                             return false;
                         }
-                        if (!room.characterManager.GetCharacterOwner(targetID, out var targetOwnerID)
-                        || !room.characterManager.GetCharacterOwner(attackerID, out var attackerOwnerID))
-                        {
+                        if(!room.characterManager.CanCharacterAttack(attackerID)) return false;
+                        if (!room.characterManager.GetCharacterData(attackerID, out var data)) return false;
+                        if (!BattleUtil.TryResolveActionEffect(data.CharacterType, data.AttributeEffectID, out _))
                             return false;
-                        }
 
-                        if (!room.characterManager.GetCharacterData(attackerID, out var data))
-                        {
-                            return false;
-                        }
-
-                        if (data.CharacterType == CharacterType.Attack)
-                        {
-                            if (attackerOwnerID == targetOwnerID) return false;
-                            if (targetID == room.players[targetOwnerID].battlePlayer.mainCharacterID &&
-                                   room.players[targetOwnerID].battlePlayer.characters.Count > 1)
-                            {
-                                return false;
-                            }
-
-                        }
-                        else
-                        {
-                            if (attackerOwnerID != targetOwnerID) return false;
-                        }
-
-                        Console.WriteLine($"battle room {room.ID} : character {attackerID} send attack to {targetID} request");
+                        return CheckActionTarget(action, data.AttackType, true);
                     }
-                    break;
                 case CharacterActionType.ChaActionTypeSkill:
                     {
                         int characterID = action.Source.Id;
-                        if(!room.characterManager.GetCharacterData(characterID, out var data))
+                        if (!room.players[playerID].battlePlayer.characters.ContainsKey(characterID))
                         {
                             return false;
                         }
+                        if (!room.characterManager.GetCharacterData(characterID, out var data))
+                        {
+                            return false;
+                        }
+                        if(!room.characterManager.CanCharacterUseSkill(characterID)) return false;
                         if(!DataManager.Instance.m_Skills.TryGetValue(data.SkillID, out var skill))
                         {
                             return false;
                         }
-                        return HandleSkillRequest(action, skill);
+                        if (!BattleUtil.TryResolveActionEffect(skill.Type, skill.AttributeEffectID, out _))
+                            return false;
+
+                        return CheckActionTarget(action, skill.TargetType, false);
                     }
             }
             return true;
         }
-        private bool HandleSkillRequest(BattleAction action, SkillData skill)
+        //校验目标合法性
+        private bool CheckActionTarget(BattleAction action, TargetType targetType, bool isNormalAttack)
         {
-            if(!room.characterManager.GetCharacterOwner(action.Source.Id, out var sourceOwner)) return false;
-            Console.WriteLine($"battle room {room.ID} : character{action.Source.Id} try to use skill");
+            if (!room.characterManager.GetCharacterOwner(action.Source.Id, out var sourceOwner))
+                return false;
 
-            if(!room.characterManager.CanCharacterUseSkill(action.Source.Id)) return false;
-
-            switch (skill.TargetType)
+            switch (targetType)
             {
-                case SkillTargetType.Self:
-                    {
-                        return true;
-                    }
-                case SkillTargetType.SelectEnemy:
-                    {
-                        if(action.Target == null)return false;
+                case TargetType.Self:
+                case TargetType.AllEnemies:
+                case TargetType.AllAllies:
+                    return true;
 
-                        if (!room.characterManager.GetCharacterOwner(action.Target.Id, out var targetOwner)) return false;
-
-                        if(sourceOwner == targetOwner) return false;
-
-                        return true;
-                    }
-
-                case SkillTargetType.SelectAlly:
+                case TargetType.SelectEnemy:
+                case TargetType.SelectAlly:
                     {
                         if (action.Target == null) return false;
 
-                        if (!room.characterManager.GetCharacterOwner(action.Target.Id, out var targetOwner)) return false;
+                        int targetID = action.Target.Id;
 
-                        if (sourceOwner != targetOwner) return false;
+                        if (!room.characterManager.GetCharacterOwner(targetID, out var targetOwner))
+                            return false;
 
-                        return true;
-                    }
-                case SkillTargetType.AllEnemies:
-                    {
-                        return true;
-                    }
-                case SkillTargetType.AllAllies:
-                    {
+                        if (targetType == TargetType.SelectAlly)
+                            return sourceOwner == targetOwner;
+
+                        if (sourceOwner == targetOwner)
+                            return false;
+
+                        //主角色保护机制
+                        var player = room.players[targetOwner].battlePlayer;
+                        if (targetID == player.mainCharacterID && player.characters.Count > 1)
+                            return false;
+
                         return true;
                     }
             }
+
             return false;
         }
         public void Exit()

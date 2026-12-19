@@ -1,29 +1,22 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace Common.Data
 {
-    public enum CharacterType//角色类型
-    {
-        Attack,//攻击的
-        Heal//给队友回血的
-    }
-    public enum AttackType//攻击类型
-    {
-        SingleTarget,
-        MultiTarget
-    }
     [Serializable]
     public class CharacterData
     {
         public string DataID {  get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
-        public CharacterType CharacterType { get; set; }
-        public AttackType AttackType { get; set; }
+        public AttackType CharacterType { get; set; }
+        public TargetType AttackType { get; set; }
+        public int AttackHitCount { get; set; } = 1;
+        public string AttributeEffectID { get; set; } = string.Empty;
         public int HP { get; set; }
         public int MP { get; set; }
         public int ATK { get; set; }

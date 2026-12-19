@@ -432,6 +432,7 @@ message BattleEvent
 		EVENT_CHARACTER_SKILL = 13;
 		EVENT_CHARACTER_ACTIONCOOLDOWN = 11;
 		EVENT_CHARACTER_ATTRIBUTECHANGE = 12;
+		EVENT_CHARACTER_SPECIALEFFECT_ACTIVE = 14;
 
 	}
 
@@ -455,6 +456,8 @@ message BattleEvent
 	int32 eventID = 10;
 
 	int32 battleGroup = 11;
+
+	int32 actionGroupID = 12;
 }
 
 //²Ù×÷IDÐÅÏ¢

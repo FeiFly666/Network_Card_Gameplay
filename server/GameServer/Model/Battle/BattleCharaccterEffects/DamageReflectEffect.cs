@@ -21,8 +21,8 @@ namespace GameServer.Model.Battle.BattleCharaccterEffects
         }
         private bool CanTrigger(AfterDamageContext context)
         {
-            return context.attacker != null && context.origin == States.AttackOrigin.Player
-                || context.origin == States.AttackOrigin.FollowUp;
+            return context.attacker != null && (context.origin == States.AttackOrigin.Player
+                || context.origin == States.AttackOrigin.FollowUp);
         }
 
         public void OnAfterDamage(AfterDamageContext context)

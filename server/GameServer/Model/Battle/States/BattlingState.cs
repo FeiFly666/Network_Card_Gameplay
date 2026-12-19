@@ -38,7 +38,7 @@ namespace GameServer.Model.Battle.States
         private float maxTime = 2f;
 
         private List<((string, int)key, BattleAction)> m_actions = new List<((string, int) key, BattleAction)>();
-        private Dictionary<SkillType, SkillHandlerBase> m_SkillHandlers = new Dictionary<SkillType, SkillHandlerBase>();
+        private Dictionary<AttackType, SkillHandlerBase> m_SkillHandlers = new Dictionary<AttackType, SkillHandlerBase>();
 
         private List<BattleEvent> m_processEvents = new List<BattleEvent>();
         private List<BattleEventRecord> m_records = new List<BattleEventRecord> ();
@@ -52,6 +52,8 @@ namespace GameServer.Model.Battle.States
         private int currentBatchID = 0;
         private int eventID = 0;
         private int maxPlayEventID = -1;
+
+        private int currentActionGroupID = 0;
         public BattlingState(BattleRoom room)
         {
             stateType = BattleState.Battle;
@@ -62,8 +64,8 @@ namespace GameServer.Model.Battle.States
             broadCastPackage.Response.battleEvent = new BattleEventBroadcast();
 
             ChangeHPHandler hpHandHandler = new ChangeHPHandler(this);
-            m_SkillHandlers[SkillType.Heal] = hpHandHandler;
-            m_SkillHandlers[SkillType.Damage] = hpHandHandler;
+            m_SkillHandlers[AttackType.Heal] = hpHandHandler;
+            m_SkillHandlers[AttackType.Damage] = hpHandHandler;
 
 
         }
@@ -76,6 +78,7 @@ namespace GameServer.Model.Battle.States
             currentBatchID = room.round;
             eventID = 0;
             maxPlayEventID = -1;
+            currentActionGroupID = 0;
 
             CalculateStateTime();
             timeLeft = maxTime;
@@ -225,8 +228,12 @@ namespace GameServer.Model.Battle.States
                 {
                     continue;
                 }
+
+                //开始一次新的角色行动
+                currentActionGroupID++;
+
                 //只要行动了就增加一点MP
-                if(action.chaActionType != CharacterActionType.ChaActionTypeSkill &&
+                if (action.chaActionType != CharacterActionType.ChaActionTypeSkill &&
                 room.players[playerID].battlePlayer.characters[characterID].CurMP < room.players[playerID].battlePlayer.characters[characterID].data.MP)
                 {
                     BattleEvent mpIncrease = BattleUtil.GenerateAttributeChangeEvent(characterID, EffectType.MP, 1);
@@ -252,231 +259,349 @@ namespace GameServer.Model.Battle.States
                         break;
                     case CharacterActionType.ChaActionTypeAttack:
                         {
-                            ExecuteAttack(characterID, action.Target.Id, AttackOrigin.Player);
+                            ExecuteAttack(characterID, action.Target?.Id ?? -1, AttackOrigin.Player);
                         }
                         break;
                     case CharacterActionType.ChaActionTypeSkill:
                         {
                             if (!room.characterManager.GetCharacterData(characterID, out var data))
-                            {
                                 continue;
-                            }
+
                             if (!DataManager.Instance.m_Skills.TryGetValue(data.SkillID, out var skill))
-                            {
                                 continue;
-                            }
-                            switch(skill.TargetType)
-                            {
-                                case SkillTargetType.SelectEnemy:
-                                    {
-                                        HandleSelectTargetSkill(action, skill);
-                                        break;
-                                    }
-                                case SkillTargetType.SelectAlly:
-                                    {
-                                        HandleSelectTargetSkill(action, skill);
-                                        break;
-                                    }
-                                case SkillTargetType.AllAllies:
-                                    {
-                                        HandleAllSkill(action, skill);
-                                        break;
-                                    }
-                                case SkillTargetType.AllEnemies:
-                                    {
-                                        HandleAllSkill(action, skill);
-                                        break;
-                                    }
-                            }
-                            BattleEvent mpIncrease = BattleUtil.GenerateAttributeChangeEvent(characterID, EffectType.MP, -skill.Cost);
-                            AddNewEvents(mpIncrease);
-                            room.players[playerID].battlePlayer.characters[characterID].CurMP -= skill.Cost;
+
+                            ExecuteSkill(characterID, action.Target?.Id ?? -1, skill);
                             break;
                         }
                 }
             }
         }
-        private void HandleSelectTargetSkill(BattleAction action, SkillData skill)
-        {
-            Character attacker = null;
-            
-            Character target = null;
-
-            room.characterManager.GetCharacter(action.Source.Id,out attacker);
-
-            if(!room.characterManager.GetCharacter(action.Target.Id,out target))
-            {
-                return;
-            }
-
-            //首先播放技能动画
-            BattleEvent playSkill = new BattleEvent();
-            playSkill.actionID = target.ID;
-            playSkill.Id = attacker.ID;
-            playSkill.Type = BattleEvent.EventType.EventCharacterSkill;
-
-            AddNewEvents(playSkill);
-
-            //之后根据技能类型具体操作
-            m_SkillHandlers[skill.Type].ReHandle();
-            for(int i = 1; i <= skill.HitCount; i++)
-            {
-                m_SkillHandlers[skill.Type].HandleSkill(attacker, target, skill, i);
-                if(target.isDefend)
-                {
-                    AttackBeDefended(attacker);
-                    DefendSuccess(target, i);
-                }
-                
-            }
-            if (target.CurHP <= 0)//完成技能流程后判断是否死亡
-            {
-                CharacterDie(target, skill.HitCount);
-            }
-        }
-        private void HandleAllSkill(BattleAction action,SkillData skill)
-        {
-            Character attacker = null;
-
-            room.characterManager.GetCharacter(action.Source.Id, out attacker);
-            room.characterManager.GetCharacterOwner(action.Source.Id, out var player);
-
-            //首先播放技能动画
-            BattleEvent playSkill = new BattleEvent();
-            playSkill.actionID = -1;
-            playSkill.Id = attacker.ID;
-            playSkill.Type = BattleEvent.EventType.EventCharacterSkill;
-
-            AddNewEvents(playSkill);
-
-            //之后根据技能类型具体操作
-            m_SkillHandlers[skill.Type].ReHandle();
-            var targets = skill.TargetType == SkillTargetType.AllAllies? room.players[player].battlePlayer.characters 
-                                              : room.players[room.GetEnemyID(player)].battlePlayer.characters;
-            for (int i = 1; i <= skill.HitCount; i++)
-            {
-                foreach(var targetKv in targets)
-                {
-                    Character target = targetKv.Value;
-                    m_SkillHandlers[skill.Type].HandleSkill(attacker, target, skill, i);
-                    if (target.isDefend)
-                    {
-                        AttackBeDefended(attacker);
-                        DefendSuccess(target, i);
-                    }
-                }
-
-            }
-            foreach (var targetKv in targets)
-            {
-                Character target = targetKv.Value;
-                if (target.CurHP <= 0)//完成技能流程后判断是否死亡
-                {
-                    CharacterDie(target, skill.HitCount);
-                }
-            }
-        }
-        private bool ExecuteAttack(int attackerID, int targetID, AttackOrigin origin, int specialAttack = -100)
+        private bool ExecuteAttack(int attackerID, int targetID, AttackOrigin origin)
         {
             // 每次真正执行时重新获取，不能沿用排队时的对象状态
             if (!room.characterManager.GetCharacter(attackerID, out var attacker) || attacker == null || attacker.CurHP <= 0)
                 return false;
 
-            if (!room.characterManager.GetCharacter(targetID, out var target) || target == null || target.CurHP <= 0)
+            room.characterManager.GetCharacterData(attackerID, out var data);
+            if (!BattleUtil.TryResolveActionEffect(data.CharacterType, data.AttributeEffectID, out var attributeEffect))
                 return false;
 
-            room.characterManager.GetCharacterData(attackerID, out var attackerData);
-            if(origin != AttackOrigin.Reflect)
-            {
-                //首先播放攻击
-                BattleEvent playAttack = new BattleEvent();
-                //协议有点少，因为这是系统自动生成的不需要actionid，所以把actionid当成被攻击对象的id
-                playAttack.actionID = targetID;
-                playAttack.Id = attackerID;
-                playAttack.Type = BattleEvent.EventType.EventCharacterAttack;
+            //普通攻击和追击统一获取目标
+            var targets = GetActionTargets(attacker, targetID, attacker.data.AttackType);
 
-                AddNewEvents(playAttack);
-                if (origin == AttackOrigin.FollowUp)
-                {
-                    maxTime += 5f;
-                    timeLeft += 5f;
-                }
+            if (targets.Count == 0)
+                return false;
+
+            int hitCount = Math.Max(1, attacker.data.AttackHitCount);
+
+            //规范目标ID
+            switch (attacker.data.AttackType)
+            {
+                case TargetType.Self:
+                    targetID = attacker.ID;
+                    break;
+
+                case TargetType.AllEnemies:
+                case TargetType.AllAllies:
+                    targetID = -1;
+                    break;
             }
 
-            if(origin == AttackOrigin.Reflect)
-            {
-                int damage = specialAttack;
-                damage = Math.Min(damage, target.CurHP);
+            //首先播放攻击
+            BattleEvent playAttack = new BattleEvent();
+            //协议有点少，因为这是系统自动生成的不需要actionid，所以把actionid当成被攻击对象的id
+            playAttack.actionID = targetID;
+            playAttack.Id = attackerID;
+            playAttack.Type = BattleEvent.EventType.EventCharacterAttack;
 
+            AddNewEvents(playAttack);
+            if (origin == AttackOrigin.FollowUp)
+            {
+                maxTime += 5f;
+                timeLeft += 5f;
+            }
+            int actualHitCount = 0;
+            bool isDefended = false;
+
+            for (int i = 1; i<= hitCount; i++)
+            {
+                bool success = ExecuteHitGroup(attacker, targets, data.CharacterType, origin, i, ref isDefended, 
+                    attributeEffect:attributeEffect);
+
+                if (!success)
+                    break;
+
+                actualHitCount++;
+            }
+
+            //记录实际结算段数
+            playAttack.Param = actualHitCount;
+
+            if (attacker.CurHP > 0)
+                NotifyAfterAttack(attacker, targetID, origin, isDefended);
+
+            return true;
+        }
+        private bool ExecuteSkill(int attackerID, int targetID, SkillData skill)
+        {
+            if (!room.characterManager.GetCharacter(attackerID, out var attacker) || attacker == null || attacker.CurHP <= 0)
+                return false;
+
+            if (!BattleUtil.TryResolveActionEffect(skill.Type, skill.AttributeEffectID, out var attributeEffect))
+                return false;
+
+            SkillHandlerBase? handler = null;
+
+            if (skill.Type != AttackType.AttributeChange)
+            {
+                if (!m_SkillHandlers.TryGetValue(skill.Type, out handler))
+                    return false;
+            }
+
+            var targets = GetActionTargets(attacker, targetID, skill.TargetType);
+
+            if (targets.Count == 0)
+                return false;
+
+            //重新判断魔力
+            if (attacker.CurMP < skill.Cost)
+                return false;
+
+            // 技能消耗MP
+            if (skill.Cost > 0)
+            {
+                BattleEvent costMP = BattleUtil.GenerateAttributeChangeEvent(attacker.ID, EffectType.MP, -skill.Cost);
+
+                AddNewEvents(costMP);
+
+                attacker.CurMP -= skill.Cost;
+            }
+
+
+            switch (skill.TargetType)
+            {
+                case TargetType.Self:
+                    targetID = attacker.ID;
+                    break;
+
+                case TargetType.AllEnemies:
+                case TargetType.AllAllies:
+                    targetID = -1;
+                    break;
+            }
+            BattleEvent playSkill = new BattleEvent();
+
+            playSkill.Id = attacker.ID;
+            playSkill.actionID = targetID;
+            playSkill.Type = BattleEvent.EventType.EventCharacterSkill;
+
+            AddNewEvents(playSkill);
+
+            handler?.ReHandle();
+
+            int hitCount = Math.Max(1, skill.HitCount);
+            int actualHitCount = 0;
+            bool isDefended = false;
+            for (int i = 1; i <= hitCount; i++)
+            {
+                bool success = ExecuteHitGroup(attacker, targets, skill.Type, AttackOrigin.Skill, i, ref isDefended, skill, attributeEffect);
+                if (!success)
+                    break;
+
+                actualHitCount++;
+            }
+
+            playSkill.Param = actualHitCount;
+            return true;
+
+        }
+        private void ExecuteReflectDamage(Character attacker, int damage, int battleGroup)
+        {
+            if (damage <= 0 || attacker.CurHP <= 0)
+                return;
+
+            damage = Math.Min(damage, attacker.CurHP);
+            BattleEvent changeHP =BattleUtil.GenerateAttributeChangeEvent( attacker.ID, EffectType.Health, -damage);
+
+            changeHP.battleGroup = battleGroup;
+
+            AddNewEvents(changeHP);
+            attacker.CurHP -= damage;
+        }
+        private void ExecuteDamageHit(Character attacker, Character target, int battleGroup)
+        {
+            int damage = BattleUtil.CalculateDamage(attacker, target, out var defendDecrease);
+
+            if (defendDecrease > 0)
+            {
+                BattleEvent changeDef = BattleUtil.GenerateAttributeChangeEvent(target.ID, EffectType.Defence, -defendDecrease);
+                changeDef.battleGroup = battleGroup;
+
+                AddNewEvents(changeDef);
+                target.CurDEF -= defendDecrease;
+            }
+
+            if (damage > 0)
+            {
+                damage = Math.Min(damage, target.CurHP);
                 BattleEvent changeHP = BattleUtil.GenerateAttributeChangeEvent(target.ID, EffectType.Health, -damage);
+                changeHP.battleGroup = battleGroup;
+
                 AddNewEvents(changeHP);
                 target.CurHP -= damage;
                 if (target.CurHP < 0)
                 {
                     target.CurHP = 0;
                 }
-
-                //如果target死亡则remove
-                if (target.CurHP <= 0)
-                {
-                    CharacterDie(target);
-                }
-                return true;
             }
-
-            if (attackerData.CharacterType == CharacterType.Attack)
+/*            if (target.isDefend)
             {
+                AttackBeDefended(attacker);
+                DefendSuccess(target, battleGroup);
+            }
+            //触发受击特殊效果
+            NotifyAfterDamage(attacker, target, origin, battleGroup);
 
-                int damage = BattleUtil.CalculateDamage(attacker, target, out var defendDecrease);
+            //如果target死亡则remove
+            if (target.CurHP <= 0)
+            {
+                CharacterDie(target, battleGroup);
+            }*/
+        }
+        private void ExecuteHealHit(Character attacker, Character target, int battleGroup)
+        {
+            int healNum = BattleUtil.CalculateHealNum(attacker, target);
+            if (healNum <= 0) return;
 
-                if (defendDecrease > 0)
+            BattleEvent increaseHP = BattleUtil.GenerateAttributeChangeEvent(target.ID, Common.Data.EffectType.Health, healNum);
+            increaseHP.battleGroup = battleGroup;
+
+            AddNewEvents(increaseHP);
+            target.CurHP += healNum;
+        }
+        private bool ExecuteHitGroup(Character attacker, List<Character> targets, AttackType attackType, AttackOrigin origin,
+            int battleGroup, ref bool isDefended, SkillData? skill = null, BuffEffectData? attributeEffect = null)
+        {
+            if (attacker.CurHP <= 0)
+                return false;
+            //确定本段开始时的有效目标
+            var hitTargets = targets.Where(t => t.CurHP > 0).OrderBy(t => t.ID).ToList();
+
+            if (hitTargets.Count == 0)
+                return false;
+
+            bool isDamage = attackType == AttackType.Damage;
+            int totalReflectDamage = 0;
+
+            //阶段一：直接效果
+            foreach (var target in hitTargets)
+            {
+                if (attackType == AttackType.AttributeChange)
                 {
-                    BattleEvent changeDef = BattleUtil.GenerateAttributeChangeEvent(target.ID, EffectType.Defence, -defendDecrease);
-                    AddNewEvents(changeDef);
-                    target.CurDEF -= defendDecrease;
+                    if (attributeEffect == null)
+                        return false;
+
+                    room.effectManager.ApplyBattleAttributeChange(target, attributeEffect, battleGroup, AddNewEvents);
+                    continue;
                 }
-
-                if (damage > 0)
+                if (skill != null)
                 {
-                    damage = Math.Min(damage, target.CurHP);
-                    BattleEvent changeHP = BattleUtil.GenerateAttributeChangeEvent(target.ID, EffectType.Health, -damage);
-                    AddNewEvents(changeHP);
-                    target.CurHP -= damage;
-                    if (target.CurHP < 0)
+                    m_SkillHandlers[skill.Type].HandleSkill(attacker, target, skill, battleGroup);
+                }
+                else
+                {
+                    switch (attackType)
                     {
-                        target.CurHP = 0;
+                        case AttackType.Damage:
+                            ExecuteDamageHit(attacker, target, battleGroup);
+                            break;
+                        case AttackType.Heal:
+                            ExecuteHealHit(attacker, target, battleGroup);
+                            break;
                     }
                 }
-
-                if (target.isDefend)
-                {
-                    AttackBeDefended(attacker);
-                    DefendSuccess(target);
-                }
-                //触发受击特殊效果
-                NotifyAfterDamage(attacker, target, origin);
-
-                //如果target死亡则remove
-                if (target.CurHP <= 0)
-                {
-                    CharacterDie(target);
-                }
-                //触发攻击效果
-                NotifyAfterAttack(attacker, target, origin);
             }
-            else
+            //阶段二：被动触发
+            if (isDamage)
             {
-                int healNum = BattleUtil.CalculateHealNum(attacker, target);
-                if (healNum > 0)
+                foreach (var target in hitTargets)
                 {
-                    BattleEvent increaseHP = BattleUtil.GenerateAttributeChangeEvent(target.ID, Common.Data.EffectType.Health, healNum);
-                    AddNewEvents(increaseHP);
-                    target.CurHP += healNum;
-                }
+                    if (target.isDefend)
+                    {
+                        isDefended = true;
+                        AttackBeDefended(attacker);
+                        if (target.CurHP > 0)
+                            DefendSuccess(target, battleGroup);
+                    }
+                    if (target.CurHP <= 0) continue;
 
+                    totalReflectDamage += NotifyAfterDamage( attacker,target, origin, battleGroup);
+                }
             }
+            //阶段三：反伤结算
+            ExecuteReflectDamage(attacker, totalReflectDamage, battleGroup);
+
+            foreach (var target in hitTargets)
+            {
+                if (target.CurHP <= 0 && room.characterManager.IsCharacterExist(target.ID))
+                {
+                    CharacterDie(target, battleGroup);
+                }
+            }
+
+            //攻击者可能被反伤致死
+            if (attacker.CurHP <= 0 && room.characterManager.IsCharacterExist(attacker.ID))
+            {
+                CharacterDie(attacker, battleGroup);
+            }
+
             return true;
         }
+
+        private List<Character> GetActionTargets(Character attacker, int targetID, TargetType targetType)
+        {
+            List<Character> targets = new List<Character>();
+
+            switch (targetType)
+            {
+                case TargetType.Self:
+                    {
+                        targets.Add(attacker);
+                        break;
+                    }
+
+                case TargetType.SelectEnemy:
+                case TargetType.SelectAlly:
+                    {
+                        if (room.characterManager.GetCharacter(targetID, out var target) && target != null && target.CurHP > 0)
+                        {
+                            targets.Add(target);
+                        }
+
+                        break;
+                    }
+
+                case TargetType.AllEnemies:
+                case TargetType.AllAllies:
+                    {
+                        if (!room.characterManager.GetCharacterOwner(attacker.ID, out var ownerID))
+                            break;
+
+                        string targetOwnerID = targetType == TargetType.AllEnemies ? room.GetEnemyID(ownerID) : ownerID;
+                        var characters = room.players[targetOwnerID].battlePlayer.characters;
+
+                        foreach (var character in characters.Values)
+                        {
+                            if (character.CurHP > 0)
+                                targets.Add(character);
+                        }
+
+                        break;
+                    }
+            }
+            return targets;
+        }
+
         private void CharacterDie(Character target, int battleGroup = -1)
         {
             BattleEvent targetDie = new BattleEvent();
@@ -499,6 +624,8 @@ namespace GameServer.Model.Battle.States
         {
             e.eventBatchID = this.currentBatchID;
             e.eventID = this.eventID++;
+
+            e.actionGroupID = currentActionGroupID;
 
             BattleEventRecord record = new BattleEventRecord();
 
@@ -579,15 +706,15 @@ namespace GameServer.Model.Battle.States
         }
 
         #region 特殊效果广播区域
-        public void NotifyAfterAttack(Character attacker, Character target, AttackOrigin origin)
+        public void NotifyAfterAttack(Character attacker, int targetID, AttackOrigin origin, bool isDefended)
         {
             if (!room.characterManager.GetBattleCharacter(attacker.ID, out var attackerCha) || attackerCha == null)
                 return;
 
             var context = new AfterAttackContext
             {
-                targetID = target.ID,
-                isTargetDefended = target.isDefend,
+                targetID = targetID,
+                isTargetDefended = isDefended,
                 origin = origin,
                 ExecuteAttack = id => ExecuteAttack(attacker.ID, id, AttackOrigin.FollowUp)
             };
@@ -595,12 +722,14 @@ namespace GameServer.Model.Battle.States
             attackerCha.ApplyAfterAttackEffects(context);
         }
         //触发受击
-        public void NotifyAfterDamage(Character attacker, Character target, AttackOrigin origion, int battleGroup = -1)
+        public int NotifyAfterDamage(Character attacker, Character target, AttackOrigin origion, int battleGroup)
         {
             if (!room.characterManager.GetBattleCharacter(target.ID, out var targetCha) || targetCha == null)
-                return;
+                return 0;
 
             room.characterManager.GetBattleCharacter(attacker.ID, out var attackerCha);
+
+            int reflectDamage = 0;
 
             var context = new AfterDamageContext
             {
@@ -609,10 +738,17 @@ namespace GameServer.Model.Battle.States
                 battleGroup = battleGroup,
                 AddEvent = AddNewEvents,
                 origin = origion,
-                ExecuteAttack = (origin, damage) => ExecuteAttack(target.ID, attacker.ID, origin, damage)
+                ExecuteAttack = (origin, damage) =>
+                {
+                    if (origin == AttackOrigin.Reflect && damage > 0 && target.CurHP > 0)
+                    {
+                        reflectDamage += damage;
+                    }
+                }
             };
 
             targetCha.ApplyAfterDamageEffects(context);
+            return reflectDamage;
         }
         //触发死亡
         private void NotifyDeath(Character deather, int battleGroup = -1)

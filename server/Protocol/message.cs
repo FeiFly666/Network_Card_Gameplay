@@ -794,6 +794,9 @@ namespace NetMessage
         [global::ProtoBuf.ProtoMember(11)]
         public int battleGroup { get; set; }
 
+        [global::ProtoBuf.ProtoMember(12)]
+        public int actionGroupID { get; set; }
+
         [global::ProtoBuf.ProtoContract()]
         public enum EventType
         {
@@ -825,6 +828,8 @@ namespace NetMessage
             EventCharacterActioncooldown = 11,
             [global::ProtoBuf.ProtoEnum(Name = @"EVENT_CHARACTER_ATTRIBUTECHANGE")]
             EventCharacterAttributechange = 12,
+            [global::ProtoBuf.ProtoEnum(Name = @"EVENT_CHARACTER_SPECIALEFFECT_ACTIVE")]
+            EventCharacterSpecialeffectActive = 14,
         }
 
     }

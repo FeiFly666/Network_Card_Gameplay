@@ -20,11 +20,8 @@ namespace GameServer.Model.Battle.SkillHandler
 
         public override void HandleSkill(Character attacker, Character target, SkillData skill, int hitGroup)
         {
-            int param = skill.Param;
-            param *= skill.Type == SkillType.Heal ? 1 : -1;
-
             //治疗
-            if (param >= 0)
+            if (skill.Type == AttackType.Heal)
             {
                 int healNum = BattleUtil.CalculateSkillHealNum(attacker, target);
                 if (healNum > 0)
@@ -61,7 +58,7 @@ namespace GameServer.Model.Battle.SkillHandler
                     }
                 }
 
-                owner.NotifyAfterDamage(attacker, target, AttackOrigin.Skill ,hitGroup);
+                //owner.NotifyAfterDamage(attacker, target, AttackOrigin.Skill ,hitGroup);
             }
         }
     }

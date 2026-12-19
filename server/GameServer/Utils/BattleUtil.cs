@@ -144,6 +144,42 @@ namespace GameServer.Utils
 
             return snapshot;
         }
-        
+
+        public static bool TryResolveActionEffect(AttackType attackType, string? effectID, out BuffEffectData? effect)
+        {
+            effect = null;
+            switch (attackType)
+            {
+                case AttackType.Damage:
+                case AttackType.Heal:
+                    return true;
+
+                case AttackType.AttributeChange:
+                    {
+                        if (string.IsNullOrWhiteSpace(effectID))
+                            return false;
+
+                        if (!DataManager.Instance.m_buffEffects.TryGetValue(effectID, out var data))
+                            return false;
+
+                        //目前只支持即时属性变化
+                        if (data.ApplyType != ApplyType.Gain)
+                            return false;
+
+                        if (data.EffectType == EffectType.None || !Enum.IsDefined(typeof(EffectType), data.EffectType))
+                            return false;
+
+                        if (data.Param == 0)
+                            return false;
+
+                        effect = data;
+                        return true;
+                    }
+
+                case AttackType.AddBuff:
+                default:
+                    return false;
+            }
+        }
     }
 }

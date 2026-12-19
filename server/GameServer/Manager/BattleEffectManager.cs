@@ -78,5 +78,66 @@ namespace GameServer.Manager
 
             room.messageSystem.BroadCastEvent(e);
         }
+
+        public void ApplyBattleAttributeChange(Character target, BuffEffectData effect, int battleGroup, Action<BattleEvent> addEvent)
+        {
+            int param = effect.Param;
+
+            void Change(EffectType type, int current, int delta, Action<int> setValue, int min = 0, int max = int.MaxValue)
+            {
+                //被动提供超上限属性
+                int upper = Math.Max(current, max);
+
+                int newValue = (int)Math.Clamp((long)current + delta, min, upper);
+
+                int actualChange = newValue - current;
+                if (actualChange == 0)
+                    return;
+
+                BattleEvent e = BattleUtil.GenerateAttributeChangeEvent(target.ID, type, actualChange);
+
+                e.battleGroup = battleGroup;
+                e.paramS = effect.DataID;
+
+                addEvent(e);
+                setValue(newValue);
+            }
+
+            switch (effect.EffectType)
+            {
+                case EffectType.Health:
+                    Change(EffectType.Health, target.CurHP, param, value => target.CurHP = value, 0, target.CurMaxHP);
+                    break;
+
+                case EffectType.MaxHealth:
+                    {
+                        int oldMaxHP = target.CurMaxHP;
+                        Change(EffectType.MaxHealth, target.CurMaxHP, param, value => target.CurMaxHP = value, 1);
+                        
+                        if (target.CurMaxHP < oldMaxHP && target.CurHP > target.CurMaxHP)
+                        {
+                            Change(EffectType.Health, target.CurHP, target.CurMaxHP - target.CurHP, value => target.CurHP = value);
+                        }
+
+                        break;
+                    }
+
+                case EffectType.Power:
+                    Change(EffectType.Power, target.CurATK, param, value => target.CurATK = value);
+                    break;
+
+                case EffectType.Defence:
+                    Change(EffectType.Defence, target.CurDEF, param, value => target.CurDEF = value);
+                    break;
+
+                case EffectType.Speed:
+                    Change(EffectType.Speed, target.CurSpeed, param, value => target.CurSpeed = value);
+                    break;
+
+                case EffectType.MP:
+                    Change(EffectType.MP, target.CurMP, param, value => target.CurMP = value, 0, target.data.MP);
+                    break;
+            }
+        }
     }
 }
