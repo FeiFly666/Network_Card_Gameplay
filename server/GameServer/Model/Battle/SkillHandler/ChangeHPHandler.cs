@@ -23,7 +23,7 @@ namespace GameServer.Model.Battle.SkillHandler
             //治疗
             if (skill.Type == AttackType.Heal)
             {
-                int healNum = BattleUtil.CalculateSkillHealNum(attacker, target);
+                int healNum = BattleUtil.CalculateSkillHealNum(attacker, target, skill, hitGroup);
                 if (healNum > 0)
                 {
                     BattleEvent increaseHP = BattleUtil.GenerateAttributeChangeEvent(target.ID, Common.Data.EffectType.Health, healNum);
@@ -36,7 +36,7 @@ namespace GameServer.Model.Battle.SkillHandler
             {
                 int defendDecrease = 0;
 
-                int damage = BattleUtil.CalculateSkillDamage(attacker, target, out defendDecrease);
+                int damage = BattleUtil.CalculateSkillDamage(attacker, target, skill, hitGroup, out defendDecrease);
                 if (defendDecrease > 0)
                 {
                     BattleEvent changeDef = BattleUtil.GenerateAttributeChangeEvent(target.ID, Common.Data.EffectType.Defence, -defendDecrease);

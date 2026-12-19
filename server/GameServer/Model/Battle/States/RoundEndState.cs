@@ -1,4 +1,6 @@
-﻿using Common.Model;
+﻿using Common.Data;
+using Common.Model;
+using GameServer.Utils;
 using NetMessage;
 using System;
 using System.Collections.Generic;
@@ -33,8 +35,13 @@ namespace GameServer.Model.Battle.States
 
             CheckGameOver();
 
-            SyncCoolDowns();
+            if (losePlayer != null)
+            {
+                return;
+            }
 
+            SyncCoolDowns();
+            HandleAttributeDecay();
         }
         private void CheckGameOver()
         {
@@ -165,6 +172,40 @@ namespace GameServer.Model.Battle.States
 
                     room.messageSystem.SendToPlayer(playerkv.Value, sync);
                 }
+            }
+        }
+
+        private void HandleAttributeDecay()
+        {
+            Message message = new Message();
+            message.Response = new ResponseMessage();
+
+            message.Response.battleEvent = new BattleEventBroadcast();
+
+            foreach(var player in room.players.Values)
+            {
+                foreach (var character in player.battlePlayer.characters.Values)
+                {
+                    if (character.CurHP <= 0)
+                    {
+                        continue;
+                    }
+
+                    //力量衰减
+                    int powerDecay = BattleUtil.CalculatePowerDecay(character);
+
+                    if (powerDecay > 0)
+                    {
+                        character.CurATK -= powerDecay;
+                        BattleEvent e = BattleUtil.GenerateAttributeChangeEvent(character.ID, EffectType.Power, -powerDecay);
+
+                        message.Response.battleEvent.Events.Add(e);
+                    }
+                }
+            }
+            if (message.Response.battleEvent.Events.Count > 0)
+            {
+                room.messageSystem.BroadCast(message);
             }
         }
         public void Update()

@@ -20,7 +20,9 @@ namespace GameServer.Model.Battle.BattleCharaccterEffects
         }
         private bool CanTrigger(AfterAttackContext context)
         {
-            return context.origin == AttackOrigin.Player;
+            return context.origin == AttackOrigin.Player && 
+                (owner.character.data.AttackType == Common.Data.TargetType.AllEnemies || 
+                owner.character.data.AttackType == Common.Data.TargetType.SelectEnemy);
         }
         public void OnAfterAttack(AfterAttackContext context)
         {

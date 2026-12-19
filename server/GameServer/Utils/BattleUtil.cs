@@ -52,9 +52,10 @@ namespace GameServer.Utils
             return -1;
         }
 
-        public static int CalculateDamage(Character attack, Character target, out int defenceDamage)
+        public static int CalculateDamage(Character attack, Character target, int hitIndex, out int defenceDamage)
         {
-            int totalDamage = attack.CurATK;
+            int totalDamage = CalculateHitPower(attack, attack.data.AttackHitCount, hitIndex);
+            totalDamage = Math.Max(0, totalDamage);
 
             int defendDecrease = Math.Max(0, target.CurDEF);
 
@@ -70,10 +71,10 @@ namespace GameServer.Utils
 
             return totalDamage;
         }
-        public static int CalculateSkillDamage(Character attack, Character target, out int defenceDamage)
+        public static int CalculateSkillDamage(Character attack, Character target, SkillData skill, int hitIndex, out int defenceDamage)
         {
-            DataManager.Instance.m_Skills.TryGetValue(attack.data.SkillID, out var skill);
-            int totalDamage = attack.CurATK + skill.Param;
+            int hitDamage = CalculateHitPower(attack, skill.HitCount, hitIndex);
+            int totalDamage = Math.Max(0, hitDamage + skill.Param);
 
             int defendDecrease = Math.Max(0, target.CurDEF);
 
@@ -89,27 +90,73 @@ namespace GameServer.Utils
 
             return totalDamage;
         }
-
-        public static int CalculateHealNum(Character attack, Character target)
+        public static int CalculateHitPower(Character character, int hitCount, int hitIndex)
         {
-            int totalHealNum = attack.CurATK;
+            hitCount = Math.Max(1, hitCount);
+            if (hitIndex < 1 || hitIndex > hitCount)
+            {
+                throw new ArgumentOutOfRangeException(nameof(hitIndex));
+            }
+            int basePower = character.data.ATK;
+            int currentPower = character.CurATK;
 
-            int damagedNum = target.CurMaxHP - target.CurHP;
+            //当前力量低于基础力量，保留减益效果
+            if (currentPower <= basePower)
+            {
+                return currentPower;
+            }
+            //额外力量
+            int extraPower = currentPower - basePower;
 
-            totalHealNum = Math.Min(totalHealNum, damagedNum);
+            //多段攻击额外收益
+            int comboBonus = Math.Min(extraPower, hitCount - 1);
 
-            return totalHealNum;
+            //额外总力量
+            int totalExtraPower = extraPower + comboBonus;
+
+            //额外力量平均分配到每一段
+            int averagePower = totalExtraPower / hitCount;
+
+            //无法平均分配的剩余力量
+            int remainingPower = totalExtraPower % hitCount;
+
+            int hitPower = basePower + averagePower;
+            // 剩余力量优先分配给前面的攻击段
+            if (hitIndex <= remainingPower)
+            {
+                hitPower++;
+            }
+
+            return hitPower;
         }
-        public static int CalculateSkillHealNum(Character attack, Character target)
+        public static int CalculateHealNum(Character attack, Character target, int hitIndex)
         {
-            DataManager.Instance.m_Skills.TryGetValue(attack.data.SkillID, out var skill);
-            int totalHealNum = attack.CurATK + skill.Param;
+            int totalHealNum = CalculateHitPower(attack, attack.data.AttackHitCount, hitIndex);
 
-            int damagedNum = target.CurMaxHP - target.CurHP;
+            int damagedNum = Math.Max(0, target.CurMaxHP - target.CurHP);
+            return Math.Clamp(totalHealNum, 0, damagedNum);
+        }
+        public static int CalculateSkillHealNum(Character attack, Character target, SkillData skill ,int hitIndex)
+        {
+            int hitPower = CalculateHitPower(attack, skill.HitCount, hitIndex);
+            int totalHealNum = hitPower + skill.Param;
 
-            totalHealNum = Math.Min(totalHealNum, damagedNum);
+            int damagedNum = Math.Max(0, target.CurMaxHP - target.CurHP);
 
-            return totalHealNum;
+            return Math.Clamp(totalHealNum, 0, damagedNum);
+        }
+
+
+        public static int CalculatePowerDecay(Character character)
+        {
+            int basePower = character.data.ATK;
+            int currentPower = character.CurATK;
+
+            if (currentPower <= basePower) return 0;
+            int extraPower = currentPower - basePower;
+            //根据角色普攻段数进行衰减
+            int decayValue = Math.Max(1, character.data.AttackHitCount);
+            return Math.Min(extraPower, decayValue);
         }
 
         public static BattleEvent GenerateAttributeChangeEvent(int characterID, EffectType type, int param)

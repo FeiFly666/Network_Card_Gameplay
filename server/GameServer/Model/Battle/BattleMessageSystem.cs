@@ -82,7 +82,7 @@ namespace GameServer.Model.Battle
             message.Response = new ResponseMessage();
             message.Response.battleAction = new BattleActionResponse();
 
-            if (room.stateMachine.CurrentState?.stateType != BattleState.SubmitBattle)
+            if (room.stateMachine.CurrentState?.stateType != BattleState.SubmitBattle || room.syncSystem.isWaitingStateSync)
             {
                 Console.WriteLine($"battle room {room.ID} : player {session.player.id} battle action timeout");
 

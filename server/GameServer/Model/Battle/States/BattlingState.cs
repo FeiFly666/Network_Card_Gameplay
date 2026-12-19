@@ -201,12 +201,19 @@ namespace GameServer.Model.Battle.States
                     return aPriority.CompareTo(bPriority);
                 }
 
-                int aSpeed = room.players[playerAID].battlePlayer.characters[characterAID].CurSpeed;
-                int bSpeed = room.players[playerBID].battlePlayer.characters[characterBID].CurSpeed;
+                Character characterA = room.players[playerAID].battlePlayer.characters[characterAID];
+                Character characterB = room.players[playerBID].battlePlayer.characters[characterBID];
 
-                if(aSpeed != bSpeed)
+                //当前速度高的优先
+                if (characterA.CurSpeed != characterB.CurSpeed)
                 {
-                    return bSpeed.CompareTo(aSpeed);
+                    return characterB.CurSpeed.CompareTo(characterA.CurSpeed);
+                }
+
+                //基础速度高的优先
+                if (characterA.data.Speed != characterB.data.Speed)
+                {
+                    return characterB.data.Speed.CompareTo(characterA.data.Speed);
                 }
 
                 return characterAID.CompareTo(characterBID);
@@ -430,7 +437,7 @@ namespace GameServer.Model.Battle.States
         }
         private void ExecuteDamageHit(Character attacker, Character target, int battleGroup)
         {
-            int damage = BattleUtil.CalculateDamage(attacker, target, out var defendDecrease);
+            int damage = BattleUtil.CalculateDamage(attacker, target, battleGroup, out var defendDecrease);
 
             if (defendDecrease > 0)
             {
@@ -470,7 +477,7 @@ namespace GameServer.Model.Battle.States
         }
         private void ExecuteHealHit(Character attacker, Character target, int battleGroup)
         {
-            int healNum = BattleUtil.CalculateHealNum(attacker, target);
+            int healNum = BattleUtil.CalculateHealNum(attacker, target, battleGroup);
             if (healNum <= 0) return;
 
             BattleEvent increaseHP = BattleUtil.GenerateAttributeChangeEvent(target.ID, Common.Data.EffectType.Health, healNum);
