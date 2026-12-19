@@ -32,11 +32,11 @@ namespace Assets.Scripts.Manager
         public Dictionary<string, Sprite> profilePictures = new Dictionary<string, Sprite>();
         public Dictionary<string, Sprite> specialEffectPictures = new Dictionary<string, Sprite>();
 
-        private string characterPath = "Prefab/Character";
+        private string characterPath = "Prefabs/Character/";
 
         public Dictionary<string, BattleCharacter> characterPrefabs = new Dictionary<string, BattleCharacter>();
         public bool isInit;
-
+        public string initError;
         public void InitForEditor()
         {
             LoadConfigForEditor();
@@ -46,6 +46,8 @@ namespace Assets.Scripts.Manager
         }
         public void Init()
         {
+            isInit = false;
+            initError = null;
             LoadConfig();
         }
         private void LoadConfigForEditor()
@@ -188,21 +190,45 @@ namespace Assets.Scripts.Manager
         {
             AssetBundleManager.instance.LoadAssetAsync<TextAsset>(configPath + "Card", (asset) =>
             {
+                if(!CheckText(asset))
+                {
+                    return;
+                }
                 cardData = JsonConvert.DeserializeObject<Dictionary<string, CardData>>(asset.text);
                 AssetBundleManager.instance.LoadAssetAsync<TextAsset>(configPath + "Character", (asset) =>
                 {
+                    if (!CheckText(asset))
+                    {
+                        return;
+                    }
                     characterData = JsonConvert.DeserializeObject<Dictionary<string, CharacterData>>(asset.text);
                     AssetBundleManager.instance.LoadAssetAsync<TextAsset>(configPath + "Buff", (asset) =>
                     {
+                        if (!CheckText(asset))
+                        {
+                            return;
+                        }
                         buffData = JsonConvert.DeserializeObject<Dictionary<string, BuffData>>(asset.text);
                         AssetBundleManager.instance.LoadAssetAsync<TextAsset>(configPath + "BuffEffect", (asset) =>
                         {
+                            if (!CheckText(asset))
+                            {
+                                return;
+                            }
                             buffEffectData = JsonConvert.DeserializeObject<Dictionary<string, BuffEffectData>>(asset.text);
                             AssetBundleManager.instance.LoadAssetAsync<TextAsset>(configPath + "Skill", (asset) =>
                             {
+                                if (!CheckText(asset))
+                                {
+                                    return;
+                                }
                                 skillData = JsonConvert.DeserializeObject<Dictionary<string, SkillData>>(asset.text);
                                 AssetBundleManager.instance.LoadAssetAsync<TextAsset>(configPath + "SpecialEffectInfos", (asset) =>
                                 {
+                                    if (!CheckText(asset))
+                                    {
+                                        return;
+                                    }
                                     specialEffectData = JsonConvert.DeserializeObject<Dictionary<string, SpecialEffectData>>(asset.text);
                                     LoadSpecialEffectPictures();
                                 });
@@ -214,10 +240,24 @@ namespace Assets.Scripts.Manager
             });
 
         }
+        private bool CheckText(TextAsset text)
+        {
+            if(text == null)
+            {
+                initError = "配置文件加载出错";
+                return false;
+            }
+            return true;
+        }
         private void LoadSpecialEffectPictures()
         {
             AssetBundleManager.instance.LoadAssetAsync<SpecialEffectPicture>(sOPath + "SpecialEffectPicture",pictures=>
             {
+                if (pictures == null)
+                {
+                    initError = "图片资源加载失败";
+                    return;
+                }
                 specialEffectPictures.Clear();
 
                 foreach (var pic in pictures.pics)
@@ -238,78 +278,42 @@ namespace Assets.Scripts.Manager
         {
             AssetBundleManager.instance.LoadAssetAsync<VisualContainer>(sOPath + "VisualContainer", VisualContainer=>
             {
+                if (VisualContainer == null)
+                {
+                    initError = "视觉资源加载失败";
+                    return;
+                }
                 cardImages.Clear();
+                cardBgColors.Clear();
                 buffImages.Clear();
+                buffVFXs.Clear();
+                VFXs.Clear();
+                profilePictures.Clear();
 
                 foreach (var cardInfo in VisualContainer.CardImages)
                 {
-                    if (!cardImages.ContainsKey(cardInfo.id))
-                    {
-                        cardImages.Add(cardInfo.id, cardInfo.icon);
-                    }
-                    else
-                    {
-                        //Debug.LogWarning($"Duplicate card id: {cardImg.id}");
-                        cardImages[cardInfo.id] = cardInfo.icon;
-                    }
-                    if (!cardBgColors.ContainsKey(cardInfo.id))
-                    {
-                        cardBgColors.Add(cardInfo.id, cardInfo.bgColor);
-                    }
-                    else
-                    {
-                        cardBgColors[cardInfo.id] = cardInfo.bgColor;
-                    }
+                    cardImages[cardInfo.id] = cardInfo.icon;
+                    cardBgColors[cardInfo.id] = cardInfo.bgColor;
                 }
 
                 foreach (var buffImg in VisualContainer.BuffImages)
                 {
-                    if (!buffImages.ContainsKey(buffImg.type))
-                    {
-                        buffImages.Add(buffImg.type, buffImg.icon);
-                    }
-                    else
-                    {
-                        //Debug.LogWarning($"Duplicate buff id: {buffImg.id}");
-                        buffImages[buffImg.type] = buffImg.icon;
-                    }
+                    buffImages[buffImg.type] = buffImg.icon;
                 }
 
                 foreach (var buffVFX in VisualContainer.BuffVFXs)
                 {
-                    if (!buffImages.ContainsKey(buffVFX.type))
-                    {
-                        buffVFXs.Add(buffVFX.type, buffVFX.effect.GetComponent<EffectObject>());
-                    }
-                    else
-                    {
-                        //Debug.LogWarning($"Duplicate buff id: {buffImg.id}");
-                        buffVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
-                    }
+                    buffVFXs[buffVFX.type] = buffVFX.effect.GetComponent<EffectObject>();
                 }
 
                 foreach (var vfx in VisualContainer.VFXs)
                 {
-                    if (!VFXs.ContainsKey(vfx.id))
-                    {
-                        VFXs.Add(vfx.id, vfx.effect.GetComponent<EffectObject>());
-                    }
-                    else
-                    {
-                        VFXs[vfx.id] = vfx.effect.GetComponent<EffectObject>();
-                    }
+                    VFXs[vfx.id] = vfx.effect.GetComponent<EffectObject>();
                 }
 
                 foreach (var picture in VisualContainer.profilePics)
                 {
-                    if (!profilePictures.ContainsKey(picture.characterID))
-                    {
-                        profilePictures.Add(picture.characterID, picture.picture);
-                    }
-                    else
-                    {
-                        profilePictures[picture.characterID] = picture.picture;
-                    }
+                    profilePictures[picture.characterID] = picture.picture;
                 }
                 InitPools();
                 LoadCharacterPrefab();
@@ -317,17 +321,32 @@ namespace Assets.Scripts.Manager
         }
         private void LoadCharacterPrefab()
         {
-            BattleCharacter[] gameObjects = Resources.LoadAll<BattleCharacter>(characterPath);
             characterPrefabs.Clear();
 
-            foreach (var gameObject in gameObjects)
+            int remaining = characterData.Count;
+            if(remaining == 0)
             {
-                string key = gameObject.name;
-
-                characterPrefabs.Add(key, gameObject);
-
+                isInit = true;
+                return;
             }
-            isInit = true;
+            foreach(var id in characterData.Keys)
+            {
+                AssetBundleManager.instance.LoadAssetAsync<BattleCharacter>(characterPath + id, prefab =>
+                {
+                    if (prefab == null)
+                    {
+                        Debug.LogError($"角色预制体加载失败：{id}");
+                        initError = $"角色资源加载失败：{id}";
+                        return;
+                    }
+                    characterPrefabs[id] = prefab;
+                    remaining--;
+
+                    if (remaining == 0)
+                        isInit = true;
+
+                });
+            }
         }
         public void Start()
         {

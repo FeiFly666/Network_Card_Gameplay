@@ -49,8 +49,15 @@ namespace Assets.Scripts.CommonScript
         }
         private void OnDestroy()
         {
+            if (PoolManager.Instance == null) return;
+
+            if (BattleCharacterManager.Instance != null)
+                BattleCharacterManager.Instance.Init();
+
             if (BattleCardManager.Instance != null && PoolManager.Instance != null)
                 BattleCardManager.Instance.Init();
+
+            BattleManager.Instance.Init();
         }
     }
 }

@@ -17,7 +17,7 @@ namespace Assets.Scripts.UI.Friend
         [SerializeField] private TMP_Text lastMessage;
         [SerializeField] private TMP_Text unreadNumber;
         [SerializeField] private GameObject selectedBackground;
-        [SerializeField] private int lastMessageShowLength = 10;
+        //[SerializeField] private int lastMessageShowLength = 10;
 
         [SerializeField] private RedDotRegister redDotRegister;
 
@@ -41,12 +41,6 @@ namespace Assets.Scripts.UI.Friend
             nickname.text = data.targetNickName;
 
             string showMessage = (data.lastMessageContent ?? string.Empty).Replace("\r", " ").Replace("\n", " ");
-            if(showMessage.Length > lastMessageShowLength)
-            {
-                showMessage = showMessage.Substring(0, lastMessageShowLength - 1);
-                showMessage += "...";
-            }
-
             lastMessage.text = showMessage;
 
             DataManager.Instance.profilePictures.TryGetValue(data.targetMainCharacterID ?? string.Empty, out var picture);

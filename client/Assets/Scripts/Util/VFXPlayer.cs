@@ -15,7 +15,8 @@ namespace Assets.Scripts.Util
 {
     public static class VFXPlayer
     {
-        public static void Play(Vector2 playPosition, EffectType effectType)
+        //播放属性变化特效
+        public static void Play(Vector2 playPosition, EffectType effectType, Transform follow = null)
         {
             EffectObject effectPrefab = DataManager.Instance.buffVFXs[effectType];
             if (effectPrefab == null) { return; }
@@ -23,18 +24,30 @@ namespace Assets.Scripts.Util
 
             if(effect == null) { return; }
 
-            effect.transform.position = playPosition;
+            if (follow != null)
+            {
+                effect.transform.SetParent(follow, false);
+                effect.transform.localPosition = playPosition;
+            }
+            else
+            {
+                effect.transform.SetParent(BattleEventPlayer.Instance.battleTempRoot, false);
+                effect.transform.position = playPosition;
+            }
 
             effect.Play();
         }
+        //主要用于攻击技能的特效播放
         public static void Play(Vector2 playPosition, bool needFlip, int id)
         {
             EffectObject effectPrefab = DataManager.Instance.VFXs[id];
             if (effectPrefab == null) { return; }
             EffectObject effect = PoolManager.Instance.GetGameObject<EffectObject>(effectPrefab.gameObject.GetInstanceID());
-            ParticleSystemRenderer ps = effect.GetComponent<ParticleSystemRenderer>();
             if (effect == null) { return; }
 
+            ParticleSystemRenderer ps = effect.GetComponent<ParticleSystemRenderer>();
+
+            effect.transform.SetParent(BattleEventPlayer.Instance.battleTempRoot, false);
             effect.transform.position = playPosition;
             ps.flip = needFlip ? new Vector3(1, ps.flip.y, 0) : new Vector3(0, ps.flip.y, 0);
 

@@ -1,6 +1,7 @@
 ﻿using Assets.Scripts.Model;
 using Assets.Scripts.Service;
 using Assets.Scripts.UI.Battle;
+using Assets.Scripts.Util;
 using Common;
 using Common.Data;
 using Common.Model;
@@ -12,6 +13,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 using static UnityEngine.GraphicsBuffer;
 
@@ -58,13 +60,85 @@ namespace Assets.Scripts.Manager
         }
         public void Init()
         {
+            if (hoveredCharacter != null)
+                HandlePointerExitCharacter(hoveredCharacter);
+
+            foreach (var character in m_allCharacters)
+            {
+                if (character == null) continue;
+                //通知UI释放血条、角色槽位等
+                OnCharacterRemoved?.Invoke(character);
+                PoolManager.Instance.ReleaseGameObject(character);
+            }
+
             m_playerCharacters.Clear();
             m_enemyCharacters.Clear();
             m_allCharacters.Clear();
             m_characterRank.Clear();
             m_lockedCharacters.Clear();
 
+            hoveredCharacter = null;
             //OnPointerEnterCharacter += OnPointerEnterCharacterFunc;
+        }
+        public BattleTargets GetBattleTargets(BattleCharacter owner, int targetID, TargetType targetType)
+        {
+            BattleTargets result = new BattleTargets();
+            result.targetType = targetType;
+
+            if (!IsAlive(owner))
+                return result;
+
+            bool isSelfPlayer = owner.ownerID == PlayerInfoManager.Instance.userID;
+
+            switch(targetType)
+            {
+                case TargetType.Self:
+                    result.mainTarget = owner;
+                    result.targets.Add(owner);
+                    result.centerPosition = owner.transform.position;
+                    break;
+                case TargetType.SelectEnemy:
+                case TargetType.SelectAlly:
+                    {
+                        if (!TryGetCharacter(targetID, out var target)) break;
+                        if (!IsAlive(target)) break;
+
+                        bool isSameOwner = target.ownerID == owner.ownerID;
+
+                        if (targetType == TargetType.SelectEnemy && isSameOwner)
+                            break;
+
+                        if (targetType == TargetType.SelectAlly && !isSameOwner)
+                            break;
+                        result.mainTarget = target;
+                        result.targets.Add(target);
+                        result.centerPosition = target.transform.position;
+                    }
+                    break;
+                case TargetType.AllEnemies:
+                case TargetType.AllAllies:
+                    {
+                        bool isEnemy = targetType == TargetType.AllEnemies;
+
+                        bool targetIsPlayerSide = isEnemy ? !isSelfPlayer : isSelfPlayer;
+                        var characters = targetIsPlayerSide ? m_playerCharacters : m_enemyCharacters;
+
+                        foreach (var target in characters.Values)
+                        {
+                            if (!IsAlive(target))
+                                continue;
+
+                            result.targets.Add(target);
+                        }
+                        result.centerPosition = targetIsPlayerSide ? playerCenter : enemyCenter;
+                    }
+                    break;
+            }
+            return result;
+        }
+        private bool IsAlive(BattleCharacter character)
+        {
+            return character != null && character.character != null && !character.isDead && character.character.CurHP > 0;
         }
         public void HandleCharacterClicked(BattleCharacter character)
         {
@@ -173,95 +247,74 @@ namespace Assets.Scripts.Manager
 
         public void SendRemoveCharacterRequest(int characterID)
         {
-            if (m_lockedCharacters.Contains(characterID)) return;
+            if (!m_lockedCharacters.Add(characterID)) return;
             BattleService.Instance.SendRemoveCharacter(characterID,(success)=>
             {
                 OnRecieveCharacterRemoveResponse(characterID, success);
             });
-
-            m_lockedCharacters.Add(characterID);
         }
         public void SendCharacterDefendRequest(BattleCharacter character)
         {
-            if (m_lockedCharacters.Contains(character.character.ID)) return;
+            int id = character.character.ID;
+            if (!m_lockedCharacters.Add(id)) return;
+
             BattleService.Instance.SendCharacterDefend(character.character.ID,(success)=>
             {
-                OnRecieveCharacterDefendResponse(character, success);
+                OnRecieveCharacterDefendResponse(id, success);
             });
-
-            m_lockedCharacters.Add(character.character.ID);
         }
         public void SendCharacterAttackRequest(BattleCharacter character, int targetID)
         {
-            if (m_lockedCharacters.Contains(character.character.ID)) return;
+            int id = character.character.ID;
+            if (!m_lockedCharacters.Add(id)) return;
 
             BattleService.Instance.SendCharacterAttack(character.character.ID, targetID, (success) =>
             {
-                OnRecieveCharacterAttackResponse(character, targetID, success);
+                OnRecieveCharacterAttackResponse(id, targetID, success);
             });
-
-            m_lockedCharacters.Add(character.character.ID);
         }
         public void SendCharacterSkillRequest(BattleCharacter character, int targetID = -1)
         {
-            if (m_lockedCharacters.Contains(character.character.ID)) return;
+            int id = character.character.ID;
+            if (!m_lockedCharacters.Add(id)) return;
             BattleService.Instance.SendCharacterSkill(character.character.ID, (success) =>
             {
-                OnRecieveCharacterSkillResponse(character, targetID, success);
+                OnRecieveCharacterSkillResponse(id, targetID, success);
             }, targetID);
         }
         public void SendCharacterCancleAction(BattleCharacter character)
         {
             if (character.state == BattleCharacterState.None) return;
 
-            if (m_lockedCharacters.Contains(character.character.ID)) return;
+            int id = character.character.ID;
+            if (!m_lockedCharacters.Add(id)) return;
 
             BattleService.Instance.SendCharacterCancleAction(character.character.ID, (success) =>
             {
-                OnRecieveCharacterCancleResponse(character, success);
+                OnRecieveCharacterCancleResponse(id, success);
             });
-
-
         }
-        public void AddNewCharacter(Character character, BattleEvent e)
+        public void AddNewCharacter(int id, string dataID, string ownerID, bool isMain, BattleCharacterSnapshot snapshot = null)
         {
-            string characterName = character.data.DataID;
-
-            string ownerID = e.paramS;
-
-            bool isMain = e.Param == 1;
-
-            if(!DataManager.Instance.characterPrefabs.TryGetValue(characterName, out var characterPrefab))
+            if (TryGetCharacter(id, out _))
             {
-                Debug.LogError($"character manager : can not find character prefab {character.data.DataID}");
+                Debug.LogWarning($"角色已存在：{id}");
                 return;
             }
 
-
-            BattleCharacter newCharacter = GameObject.Instantiate(characterPrefab);
-            newCharacter.enabled = true;
-
-            newCharacter.character = character;
-
-            if (isMain)
-            {
-                newCharacter.character.isMain = true;
-                newCharacter.AddComponent<MainCharacter>();
-            }
-
-            newCharacter.SetCharacterOwner(ownerID);
-            newCharacter.canDefend = true;
+            BattleCharacter character = BattleCharacterSpawner.Spawn(id, dataID, ownerID, isMain, snapshot);
+            if (character == null) return;
 
             if (ownerID == PlayerInfoManager.Instance.userID)
-                m_playerCharacters[character.ID] = newCharacter;
+                m_playerCharacters.Add(id, character);
             else
-                m_enemyCharacters[character.ID] = newCharacter;
+                m_enemyCharacters.Add(id, character);
 
-            m_allCharacters.Add(newCharacter);
+            m_allCharacters.Add(character);
 
             CalculateRank();
 
-            OnNewCharacterSpawn?.Invoke(newCharacter);
+            OnNewCharacterSpawn?.Invoke(character);
         }
         public void RemoveCharacter(int characterID, string ownerID, bool isDead)
         {
@@ -284,6 +337,13 @@ namespace Assets.Scripts.Manager
                 m_enemyCharacters.Remove(characterID);
             }
             m_allCharacters.Remove(cha);
+
+            //避免保留已经移除的角色排名、操作锁和鼠标悬停引用
+            m_lockedCharacters.Remove(characterID);
+            m_characterRank.Remove(characterID);
+
+            if (hoveredCharacter == cha)
+                HandlePointerExitCharacter(cha);
 
             CalculateRank();
 
@@ -320,16 +380,16 @@ namespace Assets.Scripts.Manager
                 return m_characterRank[characterID];
             return -1;
         }
-        private void OnRecieveCharacterDefendResponse(BattleCharacter character, bool success)
+        private void OnRecieveCharacterDefendResponse(int characterID, bool success)
         {
-            if(m_lockedCharacters.Contains(character.character.ID))
-            {
-                m_lockedCharacters.Remove(character.character.ID);
-            }
-            if(success)
-            {
-                character.ChangeState(BattleCharacterState.Defend);
-            }
+            if (!m_lockedCharacters.Remove(characterID)) return;
+            if (!success) return;
+
+            if (!TryGetPlayerCharacter(characterID, out var character))
+                return;
+
+            character.ChangeState(BattleCharacterState.Defend);
+            
         }
         private void OnRecieveCharacterRemoveResponse(int characterID, bool success)
         {
@@ -339,49 +399,56 @@ namespace Assets.Scripts.Manager
             }
         }
 
-        private void OnRecieveCharacterAttackResponse(BattleCharacter character, int targetID, bool success)
+        private void OnRecieveCharacterAttackResponse(int characterID, int targetID, bool success)
         {
-            if (m_lockedCharacters.Contains(character.character.ID))
+            if (!m_lockedCharacters.Remove(characterID))
             {
-                m_lockedCharacters.Remove(character.character.ID);
+                return;
             }
-            if (success)
-            {
-                character.targetID = targetID;
-                character.ChangeState(BattleCharacterState.Attack);
-                OnCharacterStateChanged?.Invoke(character);
-            }
+            if (!success) return;
+
+            if (!TryGetPlayerCharacter(characterID, out var character))
+                return;
+
+            character.targetID = targetID;
+            character.ChangeState(BattleCharacterState.Attack);
+            OnCharacterStateChanged?.Invoke(character);
         }
-        private void OnRecieveCharacterSkillResponse(BattleCharacter character, int targetID, bool success)
+        private void OnRecieveCharacterSkillResponse(int characterID, int targetID, bool success)
         {
-            if (m_lockedCharacters.Contains(character.character.ID))
+            if (!m_lockedCharacters.Remove(characterID))
             {
-                m_lockedCharacters.Remove(character.character.ID);
+                return;
             }
-            if (success)
-            {
-                character.targetID = targetID;
-                character.ChangeState(BattleCharacterState.Skill);
-                OnCharacterStateChanged?.Invoke(character);
-            }
+            if (!success) return;
+
+            if (!TryGetPlayerCharacter(characterID, out var character))
+                return;
+
+            character.targetID = targetID;
+            character.ChangeState(BattleCharacterState.Skill);
+            OnCharacterStateChanged?.Invoke(character);
         }
-        private void OnRecieveCharacterCancleResponse(BattleCharacter character, bool success)
+        private void OnRecieveCharacterCancleResponse(int characterID, bool success)
         {
-            if(m_lockedCharacters.Contains(character.character.ID))
+            if (!m_lockedCharacters.Remove(characterID))
             {
-                m_lockedCharacters.Remove(character.character.ID);
+                return;
             }
-            if(success)
-            {
-                character.ForceClearState();
-                //OnCharacterStateChanged?.Invoke(character);
-            }
+            if (!success) return;
+
+            if (!TryGetPlayerCharacter(characterID, out var character))
+                return;
+
+            character.ForceClearState();
+            //OnCharacterStateChanged?.Invoke(character);
         }
         public void ApplySnapshot(BattleReconnectSnapshot snapshot)
         {
             foreach (var c in snapshot.Characters)
             {
-                AddCharacterFromSnapshot(c);
+                //AddCharacterFromSnapshot(c);
+                AddNewCharacter(c.Id, c.dataID, c.ownerID, c.isMain, c);
             }
 
             foreach (var p in snapshot.pendingActions)
@@ -411,38 +478,7 @@ namespace Assets.Scripts.Manager
                 }
             }
         }
-        private void AddCharacterFromSnapshot(BattleCharacterSnapshot s)
-        {
-            Character cha = new Character();
-            cha.ID = s.Id;
-            cha.data = DataManager.Instance.characterData[s.dataID];
-            cha.isMain = s.isMain;
-
-            BattleEvent e = new BattleEvent();
-            e.Id = s.Id;
-            e.dataID = s.dataID;
-            e.paramS = s.ownerID;
-            e.Param = s.isMain ? 1 : 0;
-
-            AddNewCharacter(cha, e);
-
-            if (TryGetCharacter(s.Id, out var uiCha))
-            {
-                uiCha.character.CurHP = s.Hp;
-                uiCha.character.CurMaxHP = s.maxHp;
-                uiCha.character.CurATK = s.Atk;
-                uiCha.character.CurDEF = s.Def;
-                uiCha.character.CurSpeed = s.Speed;
-                uiCha.character.CurMP = s.Mp;
-                uiCha.canDefend = s.canDefend;
-                uiCha.canAttack = s.canAttack;
-                uiCha.canUseSkill = s.canUseSkill;
-                
-
-                uiCha.OnCharacterValueChanged?.Invoke();
-            }
-        }
-
+        
         
     }
 }

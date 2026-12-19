@@ -36,7 +36,7 @@ MonoBehaviour:
     bgColor: {r: 0.16470589, g: 0.45882353, b: 0.7176471, a: 1}
   - id: card8
     icon: {fileID: -806966948, guid: b992c4f9b4a965c41a33e3505f9264cc, type: 3}
-    bgColor: {r: 0.8584906, g: 0.45759168, b: 0.6778816, a: 1}
+    bgColor: {r: 0.16019925, g: 0.5920655, b: 0.6289307, a: 1}
   - id: card9
     icon: {fileID: 21300000, guid: 20503b8ea5e26b04da5582886f50dc77, type: 3}
     bgColor: {r: 0.99215686, g: 0.5294118, b: 0.49803922, a: 1}
@@ -52,6 +52,12 @@ MonoBehaviour:
   - id: card13
     icon: {fileID: 21300000, guid: 40283eaff39f91c418087633a4bd8e8f, type: 3}
     bgColor: {r: 0.8509804, g: 0.1254902, b: 0.22745098, a: 1}
+  - id: card14
+    icon: {fileID: -2037060105, guid: b5d25b631e7ddfe4f99daf4d220c877e, type: 3}
+    bgColor: {r: 0.19607845, g: 0.16470589, b: 0.37647063, a: 1}
+  - id: card15
+    icon: {fileID: 359971667, guid: ab62dce03ded1c149a72100d2c7b9185, type: 3}
+    bgColor: {r: 0.19607845, g: 0.20784315, b: 0.21960786, a: 1}
   BuffImages:
   - type: 0
     icon: {fileID: 21300000, guid: d075e0babc7bb1449ba4feba390d552a, type: 3}
@@ -74,6 +80,8 @@ MonoBehaviour:
     effect: {fileID: 7871396329572036783, guid: bc123cf5d2cbf514d90752e0e12be886, type: 3}
   - type: 4
     effect: {fileID: 1793735870733922374, guid: 0d4fc0bbd762e8645a775cadb5b1a4bd, type: 3}
+  - type: 5
+    effect: {fileID: 6909454670981132465, guid: 3cfb39dc35c815c41886e8aca846d81c, type: 3}
   VFXs:
   - id: 41
     effect: {fileID: 7525491967679992508, guid: 326528500c33b414fa382a58064a710e, type: 3}
@@ -85,10 +93,24 @@ MonoBehaviour:
     effect: {fileID: 7525491967679992508, guid: 528c5ec88208c6e4495895a2ae8c7c3b, type: 3}
   - id: 21
     effect: {fileID: 6909454670981132465, guid: 0fbde366c5e780a45bfba4ee8cec5070, type: 3}
+  - id: 101
+    effect: {fileID: 6909454670981132465, guid: 6e2cbe7dfa5b1984cbe9ea71e77214d5, type: 3}
+  - id: 102
+    effect: {fileID: 6909454670981132465, guid: 84ed5fd2f6d381646ae0fe060e933cce, type: 3}
+  - id: 103
+    effect: {fileID: 6909454670981132465, guid: 3e0d704df38ef4340b566cf9fc77a885, type: 3}
+  - id: 104
+    effect: {fileID: 6909454670981132465, guid: efc5f88727febce46a6735cc9a3ef471, type: 3}
+  - id: 32
+    effect: {fileID: 6909454670981132465, guid: 0eaef161daf07a44293a416aa71f0b18, type: 3}
   profilePics:
   - characterID: character1
     picture: {fileID: 21300000, guid: 619265176563c4b46807604994c87590, type: 3}
   - characterID: character2
     picture: {fileID: 21300000, guid: 9098a17f56eaa394ea2d73e3d8a9af84, type: 3}
+  - characterID: character3
+    picture: {fileID: 21300000, guid: f9fb7150737b74a4ca25013d9ea5cfe3, type: 3}
   - characterID: character4
     picture: {fileID: 21300000, guid: 9bde7bd519308a342b7e87f145720645, type: 3}
+  - characterID: character5
+    picture: {fileID: 21300000, guid: 5c90a62c00423284192f2db194aa07ca, type: 3}

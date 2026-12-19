@@ -1,6 +1,7 @@
 using Assets.Scripts.Manager;
 using Assets.Scripts.Model;
 using Assets.Scripts.UI;
+using Common.Data;
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
@@ -11,7 +12,7 @@ using static UnityEngine.GraphicsBuffer;
 
 public class UIBattleCharacterPanel : UIWindow
 {
-    private enum AttackType
+    private enum ActionSelectType
     {
         None,
         Attack,
@@ -31,9 +32,10 @@ public class UIBattleCharacterPanel : UIWindow
 
     [SerializeField]private Vector2 originPos = new Vector2(5500,400);
 
-    private bool isSelectingEnemy = false;
-    private AttackType currentSelectType = AttackType.None;
-    
+    //private bool isSelectingEnemy = false;
+    private ActionSelectType currentSelectType = ActionSelectType.None;
+    private TargetType currentTargetType;
+
     private void Awake()
     {
         rTransform = this.GetComponent<RectTransform>();
@@ -74,115 +76,122 @@ public class UIBattleCharacterPanel : UIWindow
             HidePanel();
             return;
         }
-        //Debug.Log("处理点击角色");
-        if (currentCharacter == null)
-        {
-            if(character.ownerID == PlayerInfoManager.Instance.userID)
-            {
-                currentCharacter = character;
-                this.ShowPanel();
-            }
-            return;
-        }
-        //没有在选择敌人阶段不能点击敌人||没有在选择敌人阶段不能点击自己人
-        if (currentCharacter.character.data.CharacterType == Common.Data.CharacterType.Attack)
-        {
-            if (!isSelectingEnemy && character.ownerID != PlayerInfoManager.Instance.userID) { return; }
-        }
-        else if(currentCharacter.character.data.CharacterType == Common.Data.CharacterType.Heal)
-        {
-            if (!isSelectingEnemy && character.ownerID == PlayerInfoManager.Instance.userID && character != currentCharacter) 
-            {
-                currentCharacter = character;
-                ShowPanel();
-                return; 
-            }
-        }
-        //点击角色两次关闭
-        if(character == currentCharacter)
-        {
-            this.HidePanel();
-            return;
-        }
-        else
-        {
-            if(currentCharacter.character.data.CharacterType == Common.Data.CharacterType.Attack)
-            {
-                //点击队友切换当前角色
-                if (currentCharacter.ownerID == character.ownerID)
-                {
-                    currentCharacter = character;
-                    isSelectingEnemy = false;
-                    this.ShowPanel();
-                    return;
-                }
+        if (character.isDead) return;
 
-                //点击敌人则上传攻击请求
-                if (currentCharacter.ownerID != character.ownerID)
+        bool isPlayerCharacter = character.ownerID == PlayerInfoManager.Instance.userID;
+
+        //当前没有进入目标选择状态
+        if (currentCharacter == null || currentSelectType == ActionSelectType.None)
+        {
+            if (!isPlayerCharacter) return;
+
+            //重复点击当前角色，关闭面板
+            if (character == currentCharacter)
+            {
+                HidePanel();
+                return;
+            }
+
+            currentCharacter = character;
+            ShowPanel();
+            return;
+        }
+        //当前正在选择目标
+        bool isSameOwner = currentCharacter.ownerID == character.ownerID;
+
+        switch (currentTargetType)
+        {
+            case TargetType.SelectEnemy:
                 {
-                    if (character.character.isMain)
+                    if (isSameOwner)
                     {
-                        if (BattleCharacterManager.Instance.IsEnemyHasCharacters())
+                        if (character == currentCharacter)
                         {
+                            HidePanel();
                             return;
                         }
+                        // 点击其他友军，切换操作角色
+                        currentCharacter = character;
+                        ShowPanel();
+                        return;
                     }
-                    if(currentSelectType == AttackType.Attack)
-                        SendCharacterAttackRequest(character.character.ID);
-                    else
+                    //主角色保护限制
+                    if (character.character.isMain && BattleCharacterManager.Instance.IsEnemyHasCharacters())
                     {
-                        SendCharacterSkillRequest(character.character.ID);
-                        currentCharacter.targetPosition = character.transform.position;
+                        return;
                     }
-                    ShowArrow(character);
-                    characterCancleRemove.gameObject.transform.parent.gameObject.SetActive(currentCharacter.state != BattleCharacterState.None);
-                }
-            }
-            else
-            {
-                //点击敌人关闭
-                if (currentCharacter.ownerID != character.ownerID)
-                {
-                    isSelectingEnemy = false;
-                    HidePanel();
-                    return;
+
+                    break;
                 }
 
-                //点击自己人则上传攻击请求
-                if (currentCharacter.ownerID == character.ownerID)
+            case TargetType.SelectAlly:
                 {
-                    if(currentSelectType == AttackType.Attack)
-                        SendCharacterAttackRequest(character.character.ID);
-                    else if (currentSelectType == AttackType.Skill)
-                    {
-                        SendCharacterSkillRequest(character.character.ID);
-                        currentCharacter.targetPosition = character.transform.position;
-                    }
-                    ShowArrow(character);
-                    characterCancleRemove.gameObject.transform.parent.gameObject.SetActive(currentCharacter.state != BattleCharacterState.None);
+                    if (!isSameOwner) return;
+                    break;
                 }
-            }
+
+            default:
+                return;
         }
+
+        SendSelectedAction(character.character.ID);
+        ShowArrow(character);
     }
     private void HandleSkill()
     {
-        DataManager.Instance.skillData.TryGetValue(currentCharacter.character.data.SkillID, out var skill);
-        if (skill.TargetType == Common.Data.SkillTargetType.AllEnemies || skill.TargetType == Common.Data.SkillTargetType.AllAllies)//群攻不选
-        {
-            SendCharacterSkillRequest();
-            if (skill.TargetType == Common.Data.SkillTargetType.AllEnemies) currentCharacter.targetPosition = BattleCharacterManager.Instance.enemyCenter;
-            else currentCharacter.targetPosition = BattleCharacterManager.Instance.playerCenter;
+        if (currentCharacter == null) return;
+        if(!DataManager.Instance.skillData.TryGetValue((currentCharacter.character.data.SkillID), out var skill))return;
 
-            HidePanel();
-            return;
-        }
-        CharacterSelectTarget();
-        currentSelectType = AttackType.Skill;
+        BeginSelectTarget(ActionSelectType.Skill,skill.TargetType);
     }
     private void HandleAttack()
     {
-        CharacterSelectTarget();
-        currentSelectType = AttackType.Attack;
+        if (currentCharacter == null) return;
+        BeginSelectTarget(ActionSelectType.Attack, currentCharacter.character.data.AttackType);
+    }
+    //判断本次行动是否需要玩家选择目标。
+    private void BeginSelectTarget(ActionSelectType selectType, TargetType targetType)
+    {
+        currentSelectType = selectType;
+        currentTargetType = targetType;
+
+        switch (targetType)
+        {
+            case TargetType.Self:
+                {
+                    SendSelectedAction(currentCharacter.character.ID);
+                    HidePanel();
+                    break;
+                }
+
+            case TargetType.AllEnemies:
+            case TargetType.AllAllies:
+                {
+                    SendSelectedAction(-1);
+                    HidePanel();
+                    break;
+                }
+
+            case TargetType.SelectEnemy:
+            case TargetType.SelectAlly:
+                {
+                    CharacterSelectTarget();
+                    break;
+                }
+        }
+    }
+    private void SendSelectedAction(int targetID)
+    {
+        switch (currentSelectType)
+        {
+            case ActionSelectType.Attack:
+                SendCharacterAttackRequest(targetID);
+                break;
+
+            case ActionSelectType.Skill:
+                SendCharacterSkillRequest(targetID);
+                break;
+        }
     }
     private void CheckRemovedCharacter(BattleCharacter removed)
     {
@@ -193,24 +202,18 @@ public class UIBattleCharacterPanel : UIWindow
     }
     private void CharacterSelectTarget()
     {
-        isSelectingEnemy = true;
         tipsGo.SetActive(true);
-        if(currentCharacter.character.data.CharacterType == Common.Data.CharacterType.Attack)
+        switch (currentTargetType)
         {
-            tips.text = "请点击对方角色作为目标";
+            case TargetType.SelectEnemy:
+                tips.text = "请点击对方角色作为目标";
+                break;
+
+            case TargetType.SelectAlly:
+                tips.text = "请点击己方角色作为目标";
+                break;
         }
-        else
-        {
-            tips.text = "请点击己方角色作为目标";
-        }
-        if (currentSelectType == AttackType.Attack)
-        {
-            tips.color = Color.black;
-        }
-        else
-        {
-            tips.color = Color.red;
-        }
+        tips.color = currentSelectType == ActionSelectType.Attack ? Color.black : Color.red;
     }
     private void SendCharacterAttackRequest(int targetID)
     {
@@ -243,7 +246,7 @@ public class UIBattleCharacterPanel : UIWindow
         //this.gameObject.SetActive(false);
         this.gameObject.transform.position = originPos;
         currentCharacter = null;
-        isSelectingEnemy = false;
+        currentSelectType = ActionSelectType.None;
         tipsGo.SetActive(false);
         HideArrow();
     }
@@ -273,7 +276,9 @@ public class UIBattleCharacterPanel : UIWindow
         characterSkill.interactable = currentCharacter.canUseSkill;
         characterRemove.interactable = !currentCharacter.character.isMain;
         characterCancleRemove.gameObject.transform.parent.gameObject.SetActive(currentCharacter.state != BattleCharacterState.None);
-        currentSelectType = AttackType.None;
+
+        currentSelectType = ActionSelectType.None;
+        tipsGo.SetActive(false);
     }
     private void ShowArrow(BattleCharacter enemy)
     {

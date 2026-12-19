@@ -274,8 +274,41 @@ public class AssetBoundleBuilder : Editor
                 addressableNames = itemAddresses
             });
         }
+        //Prefab资源打包
+        string prefabRoot = $"{PathUtil.BuildResourcesPath}/Prefabs";
+        string[] prefabFolders = AssetDatabase.IsValidFolder(prefabRoot) ? AssetDatabase.GetSubFolders(prefabRoot) : Array.Empty<string>();
 
-        //UI资源打包
+        foreach(var folder in prefabFolders.OrderBy(path => path, StringComparer.Ordinal))
+        {
+            string branch = Path.GetFileName(folder);
+            string[] prefabPaths = FindAssetPaths($"Prefabs/{branch}", "t:Prefab", ".prefab");
+
+            if (prefabPaths.Length == 0) continue;
+            string bundleName = $"prefab_{branch.ToLowerInvariant()}.ab";
+
+            if(!bundleNames.Add(bundleName))
+                throw new InvalidOperationException($"Prefab 包名重复：{bundleName}");
+
+            var prefabAddresses = new string[prefabPaths.Length];
+            for (int i = 0; i < prefabPaths.Length; i++)
+            {
+                string relativePath = prefabPaths[i].Substring(PathUtil.BuildResourcesPath.Length + 1);
+                string address = Path.ChangeExtension(relativePath, null);
+
+                if (!addresses.Add(address))
+                    throw new InvalidOperationException($"Prefab 地址重复：{address}");
+
+                prefabAddresses[i] = address;
+            }
+            builds.Add(new AssetBundleBuild
+            {
+                assetBundleName = bundleName,
+                assetNames = prefabPaths,
+                addressableNames = prefabAddresses
+            });
+        }
+
+        //UI资源 + 动画资源打包
         var artGroups = new[]
         {
             (
@@ -287,7 +320,14 @@ public class AssetBoundleBuilder : Editor
             (
                 bundleName: "art_pictures.ab",
                 paths: FindAssetPaths("Art/Pictures", "t:Texture2D", ".png")
+            ),
+            (
+                bundleName: "art_animation.ab",
+                paths: FindAssetPaths("Animation", "t:AnimationClip", ".anim")
+                    .Concat(FindAssetPaths("Animation", "t:AnimatorController", ".controller"))
+                    .ToArray()
             )
+
         };
 
         foreach (var group in artGroups)

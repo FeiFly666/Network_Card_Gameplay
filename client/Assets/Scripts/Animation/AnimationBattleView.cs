@@ -40,7 +40,7 @@ namespace Assets.Scripts.Animation
         {
             animFinished = false;
         }
-        public void AnimMarkHit()
+        public virtual void AnimMarkHit()
         {
             currentHandler?.MarkHit();
         }

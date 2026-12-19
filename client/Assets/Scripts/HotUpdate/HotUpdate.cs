@@ -778,6 +778,13 @@ namespace Assets.Scripts.HotUpdate
 
             while (!DataManager.Instance.isInit)
             {
+                if (DataManager.Instance.initError != null)
+                {
+                    MessageBox.Show(MessageType.Error, DataManager.Instance.initError, () => Application.Quit());
+
+                    yield break;
+                }
+
                 yield return null;
             }
             updateProgressBox.SetDescription("加载完毕，即将进入游戏");

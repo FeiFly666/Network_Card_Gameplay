@@ -88,6 +88,8 @@ namespace Assets.Scripts.Manager
 
         public void ApplyReconnectSnapshot(BattleReconnectSnapshot snapshot)
         {
+            BattleEventPlayer.Instance.StopPlaying();
+
             Init();
             BattleCardManager.Instance.Init();
             BattleCharacterManager.Instance.Init();

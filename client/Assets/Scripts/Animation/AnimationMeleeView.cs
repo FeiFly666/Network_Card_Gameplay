@@ -42,6 +42,21 @@ namespace Assets.Scripts.Animation
         {
             BeginAttack(target);
 
+            if (owner.currentTargets.isMultiTarget || target == owner)
+            {
+                anim.SetTrigger(AttackTrigger);
+
+                while (!animFinished)
+                    yield return null;
+
+                AnimationBackToIdle();
+
+                currentHandler.MarkFinish();
+                ClearAttack();
+
+                yield break;
+            }
+
             Vector2 targetPos = target.transform.position;
             Vector2 originPos = owner.transform.position;
             //目标是我方角色
@@ -182,6 +197,7 @@ namespace Assets.Scripts.Animation
         }
         private IEnumerator PlaySkillRoutine()
         {
+            BeginSkill();
             yield return null;
 
             anim.SetTrigger(SkillTrigger);

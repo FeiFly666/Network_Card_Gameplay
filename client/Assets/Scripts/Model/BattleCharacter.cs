@@ -1,16 +1,13 @@
-﻿using Assets.Scripts.Manager;
+﻿using Assets.ObjectPool;
+using Assets.Scripts.Manager;
 using Assets.Scripts.Util;
 using Common.Data;
 using Common.Model;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.EventSystems;
-
 namespace Assets.Scripts.Model
 {
     public enum BattleCharacterState
@@ -20,8 +17,12 @@ namespace Assets.Scripts.Model
         Attack,
         Skill
     }
-    public class BattleCharacter : MonoBehaviour,IPointerEnterHandler, IPointerExitHandler ,IPointerClickHandler
+    public class BattleCharacter : MonoBehaviour,IPointerEnterHandler, IPointerExitHandler ,IPointerClickHandler, IPoolable
     {
+        private const int ShieldHitNormalVFX = 101;
+        private const int ShieldHitDefendVFX = 104;
+        private const int ShieldBreakVFX = 102;
+        private const int DefendStartVFX = 103;
         //public SpriteRenderer spriteRenderer;
         public Character character;
         public Animator anim;
@@ -33,14 +34,20 @@ namespace Assets.Scripts.Model
         [SerializeField] private SpriteRenderer characterRenderer;
         [SerializeField] public Transform VisualRoot;
 
+        [SerializeField] private Transform followVFXRoot;
+
         public BattleView battleView;
 
         [SerializeField] private GameObject defendObj;
         [SerializeField] private GameObject weaponObj;
         [SerializeField] public GameObject InfoPos;
 
+        public int attackBattleGroup { get; private set; } = 1;
+
+        public BattleTargets currentTargets { get; private set; }
         public int targetID = -1;
         public Vector2 targetPosition;
+
         public bool canDefend = true;
         public bool canAttack = true;
         public bool canUseSkill = false;
@@ -49,6 +56,9 @@ namespace Assets.Scripts.Model
 
         public Action OnCharacterDead;
         public Action OnCharacterValueChanged;
+
+        private Sprite originalSprite;
+        private bool originalWeaponActive;
 
         private BattleCharacterState m_state;
         public BattleCharacterState state
@@ -64,13 +74,18 @@ namespace Assets.Scripts.Model
 
         public bool isDead = false;
 
-        private SkillTargetType skillTargetType;
         public int skillBattleGroup;
+
+        private EffectType lastPlayAttributeType = EffectType.None;
+        private float m_lastPlayAttributeVFXTime = -1f;
         private void Awake()
         {
             anim = GetComponentInChildren<Animator>();
             battleView = GetComponentInChildren<BattleView>();
-            
+
+            originalSprite = characterRenderer.sprite;
+            originalWeaponActive = weaponObj.activeSelf;
+
         }
         private void OnEnable()
         {
@@ -99,20 +114,104 @@ namespace Assets.Scripts.Model
 
             if (this.character.data.SkillID == string.Empty) return;
             if(!DataManager.Instance.skillData.TryGetValue(this.character.data.SkillID, out var skill))return;
-            skillTargetType = skill.TargetType;
             skillBattleGroup = skill.HitCount;
+        }
+        public void OnSpawn()
+        {
+            isDead = false;
+
+            m_state = BattleCharacterState.None;
+            targetID = -1;
+            targetPosition = Vector2.zero;
+            currentTargets = null;
+            currentActionHandler = null;
+
+            attackBattleGroup = 1;
+            skillBattleGroup = 1;
+
+            canAttack = true;
+            canDefend = true;
+            canUseSkill = false;
+
+            lastPlayAttributeType = EffectType.None;
+            m_lastPlayAttributeVFXTime = -1f;
+
+            iconRenderer.gameObject.SetActive(false);
+            defendObj.SetActive(false);
+            weaponObj.SetActive(originalWeaponActive);
+
+            characterRenderer.sprite = originalSprite;
+            characterRenderer.color = Color.white;
+
+            SetFacing(true);
+
+            //恢复动画
+            anim.enabled = true;
+            anim.Rebind();
+            anim.Update(0f);
+        }
+        public void OnDeSpawn()
+        {
+            isDead = true;
+
+            currentActionHandler?.Close();
+            currentActionHandler = null;
+
+            StopAllCoroutines();
+
+            if (battleView != null)
+                battleView.RestoreHit();
+
+            //清理跟随角色的属性特效
+            for (int i = followVFXRoot.childCount - 1; i >= 0; i--)
+            {
+                Transform child = followVFXRoot.GetChild(i);
+
+                if (child.TryGetComponent<EffectObject>(out var effect))
+                {
+                    PoolManager.Instance.ReleaseGameObject(effect);
+                }
+            }
+
+            //禁用主角色组件
+            if (TryGetComponent<MainCharacter>(out var main))
+            {
+                main.enabled = false;
+            }
+
+            enabled = false;
+
+            currentTargets = null;
+            character = null;
+            ownerID = null;
+
+            OnCharacterDead = null;
+            OnCharacterValueChanged = null;
         }
         public void ChangeValue(EffectType effectType, int param)
         {
             bool needVFX = false;
-            if (param > 0 && effectType != EffectType.MP) needVFX = true;
+            if (param > 0) needVFX = true;
             switch (effectType)
             {
                 case EffectType.Health:
                     character.CurHP += param;
                     break;
                 case EffectType.Defence:
+                    int oldDEF = character.CurDEF;
                     character.CurDEF += param;
+
+                    if(param < 0 && oldDEF > 0)
+                    {
+                        if(character.CurDEF <= 0)
+                        {
+                            PlayShielBreak();
+                        }
+                        else
+                        {
+                            PlayShieldHit();
+                        }
+                    }
                     break;
                 case EffectType.Speed:
                     character.CurSpeed += param;
@@ -127,14 +226,48 @@ namespace Assets.Scripts.Model
                     character.CurMP += param;
                     break;
             }
+
+            needVFX = needVFX && (effectType != lastPlayAttributeType || Time.time - m_lastPlayAttributeVFXTime > 0.3f);
+
             if (needVFX)
             {
-                Vector2 playPos = this.transform.position;
-                playPos.y += 0.25f;
+                Vector2 playPos = effectType == EffectType.MP ? Vector2.zero : this.transform.position;
 
-                VFXPlayer.Play(playPos, effectType);
+                if (effectType == EffectType.MP)
+                {
+                    VFXPlayer.Play(playPos, effectType, followVFXRoot);
+                }
+                else
+                    VFXPlayer.Play(playPos + new Vector2(0, 0.25f), effectType);
+
+                m_lastPlayAttributeVFXTime = Time.time;
+                lastPlayAttributeType = effectType;
             }
             OnCharacterValueChanged?.Invoke();
+        }
+        public void PlayShieldHit()
+        {
+            Vector2 pos = transform.position;
+            pos.y += 0.5f;
+            if(!character.isDefend)
+                VFXPlayer.Play(pos, ownerID != PlayerInfoManager.Instance.userID, ShieldHitNormalVFX);
+            else
+                VFXPlayer.Play(pos, ownerID != PlayerInfoManager.Instance.userID, ShieldHitDefendVFX);
+        }
+        public void TryPlayDefendHit()
+        {
+            if (isDead || character.CurHP <= 0) return;
+            if (!character.isDefend || character.CurDEF <= 0) return;
+
+            PlayShieldHit();
+        }
+        public void PlayShielBreak()
+        {
+            Vector2 pos = transform.position;
+            pos.y += 0.5f;
+
+            VFXPlayer.Play(pos, ownerID != PlayerInfoManager.Instance.userID, ShieldBreakVFX);
+            //defendObj.gameObject.SetActive(false);
         }
         public void SetCharacterOwner(string playerID)
         {
@@ -166,16 +299,25 @@ namespace Assets.Scripts.Model
         }
         public void RemoveThisCharacter(bool isDead)
         {
+            if (this.isDead) return;
+
             this.isDead = true;
             currentActionHandler?.Close();
             OnCharacterDead?.Invoke();
+
             if (isDead)
             {
-                StartCoroutine(Death());
+                //StartCoroutine(Death());
+                weaponObj.SetActive(false);
+                anim.enabled = false;
+                characterRenderer.sprite = deathSprite;
+
+                transform.SetParent(BattleEventPlayer.Instance.battleTempRoot, true);
+                PoolManager.Instance.ReleaseGameObject(this, 1f);
                 return;
             }
 
-            Destroy(this.gameObject);
+            PoolManager.Instance.ReleaseGameObject(this);
         }
         private IEnumerator Death()
         {
@@ -208,11 +350,22 @@ namespace Assets.Scripts.Model
         }
         public void ShowDefend()
         {
+            character.isDefend = true;
+
+            Vector2 pos = transform.position;
+            pos.y += 0.5f;
+
+            VFXPlayer.Play(pos, ownerID != PlayerInfoManager.Instance.userID, DefendStartVFX);
+
             defendObj.SetActive(true);
+            OnCharacterValueChanged?.Invoke();
         }
         public void HideDefend()
         {
+            character.isDefend = false;
             defendObj.SetActive(false);
+
+            OnCharacterValueChanged?.Invoke();
             //ChangeState(BattleCharacterState.None);
         }
         private void CheckIsTargetDead(BattleCharacter removedCharacter)
@@ -221,37 +374,66 @@ namespace Assets.Scripts.Model
 
             ForceClearState();
         }
-        public BattleAttackHandler PlayAttack(BattleCharacter target)
+        //无动画处理
+        private BattleAttackHandler CreateFinishedHandler(int hitCount)
         {
+            currentActionHandler = new BattleAttackHandler();
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                currentActionHandler.MarkHit();
+            }
+
+            currentActionHandler.MarkFinish();
+
+            return currentActionHandler;
+        }
+        public BattleAttackHandler PlayAttack(BattleTargets targets, int hitCount)
+        {
+            if (targets == null || !targets.HasTargets)
+                return null;
+            currentTargets = targets;
+            targetPosition = targets.centerPosition;
+
+            attackBattleGroup = Mathf.Max(1, hitCount);
             if (battleView == null)
             {
-                BattleAttackHandler handle = new BattleAttackHandler();
-                handle.MarkHit();
-                handle.MarkFinish();
-
-                //currentActionHandler = handle;
-                //return handle;
+                return CreateFinishedHandler(attackBattleGroup);
             }
-            else
-                currentActionHandler = battleView.PlayAttackAnim(target);
+            currentActionHandler = battleView.PlayAttackAnim(targets.mainTarget);
             
             return currentActionHandler;
 
         }
-        public BattleAttackHandler PlaySkill(BattleCharacter target = null)
+        public BattleAttackHandler PlaySkill(BattleTargets targets, int hitCount)
         {
+            if (targets == null || !targets.HasTargets)
+                return null;
+            currentTargets = targets;
+            targetPosition = targets.centerPosition;
+
+            skillBattleGroup = Mathf.Max(1, hitCount);
             if (battleView == null)
             {
-                BattleAttackHandler handle = new BattleAttackHandler();
-                handle.MarkHit();
-                handle.MarkFinish();
-
-                //currentActionHandler = handle;
-                //return handle;
+                return CreateFinishedHandler(hitCount);
             }
-            else if(skillTargetType == SkillTargetType.SelectEnemy )currentActionHandler = battleView.PlaySelectSkillAnim(target);
-            else currentActionHandler = battleView.PlaySkillAnim();
 
+            switch (currentTargets.targetType)
+            {
+                case TargetType.SelectEnemy:
+                case TargetType.SelectAlly:
+                    currentActionHandler = battleView.PlaySelectSkillAnim(targets.mainTarget);
+                    break;
+
+                case TargetType.Self:
+                case TargetType.AllEnemies:
+                case TargetType.AllAllies:
+                    currentActionHandler = battleView.PlaySkillAnim();
+                    break;
+
+                default:
+                    return null;
+            }
             return currentActionHandler;
         }
         public IEnumerator PlayHit()

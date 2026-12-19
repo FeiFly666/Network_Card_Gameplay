@@ -1,7 +1,7 @@
 {
   "card1": {
     "DataID": "card1",
-    "Name": "工程师卡",
+    "Name": "工程师",
     "Description": "使用后生成角色“工程师”",
     "Type": 0,
     "Quality": 3,
@@ -61,7 +61,7 @@
   },
   "card7": {
     "DataID": "card7",
-    "Name": "骑士卡",
+    "Name": "骑士",
     "Description": "使用后生成角色“骑士”",
     "Type": 0,
     "Quality": 3,
@@ -71,7 +71,7 @@
   },
   "card8": {
     "DataID": "card8",
-    "Name": "牧师卡",
+    "Name": "牧师",
     "Description": "使用后生成角色“牧师”",
     "Type": 0,
     "Quality": 3,
@@ -127,6 +127,26 @@
     "Quality": 2,
     "targetID": [
       "buff10"
+    ]
+  },
+  "card14": {
+    "DataID": "card14",
+    "Name": "雷电法师",
+    "Description": "使用后生成角色“雷电法师”",
+    "Type": 0,
+    "Quality": 3,
+    "targetID": [
+      "character3"
+    ]
+  },
+  "card15": {
+    "DataID": "card15",
+    "Name": "战术箱-护盾",
+    "Description": "使用后生成角色“战术箱-护盾”",
+    "Type": 0,
+    "Quality": 3,
+    "targetID": [
+      "character5"
     ]
   }
 }

@@ -338,6 +338,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hp: {fileID: 1742251619662408034}
   defense: {fileID: 500623333882645288}
+  shieldImg: {fileID: 2205059799113605470}
+  normalShield: {fileID: 21300000, guid: 6492de11b3cdaa943960f9d68afe86df, type: 3}
+  goldShield: {fileID: 21300000, guid: 6b32910207d58284bb39896afb69b5ed, type: 3}
 --- !u!1 &7527442583365029133
 GameObject:
   m_ObjectHideFlags: 0

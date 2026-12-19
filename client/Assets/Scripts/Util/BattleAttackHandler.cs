@@ -12,12 +12,28 @@ namespace Assets.Scripts.Util
         public bool Finish {  get; set; }
         public bool Cancelled { get; set;}
         private int hitNum = 0;
+        public int playedGroup { get; private set; }
+
+        public void MarkGroupPlayed(int group)
+        {
+            playedGroup = Math.Max(playedGroup, group);
+        }
+
+        public IEnumerator WaitGroupPlayed(int group)
+        {
+            while (playedGroup < group && !Cancelled && !Finish)
+            {
+                yield return null;
+            }
+        }
+
         public void Refresh()
         {
             Hit = false;
             Finish = false;
             Cancelled = false;
             hitNum = 0;
+            playedGroup = 0;
         }
 
         public void MarkHit()
@@ -31,9 +47,14 @@ namespace Assets.Scripts.Util
         }
         public IEnumerator WaitHit(int current)
         {
-            while (hitNum < current && !Cancelled)
+            while (hitNum < current && !Cancelled && !Finish)
             {
                 yield return null;
+            }
+
+            if (Finish && !Cancelled && hitNum < current)
+            {
+                UnityEngine.Debug.LogWarning( $"命中次数不足，需要第{current}段，实际命中{hitNum}段");
             }
         }
         public IEnumerator WaitFinish()

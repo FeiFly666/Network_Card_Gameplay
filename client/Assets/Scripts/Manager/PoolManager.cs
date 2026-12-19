@@ -10,6 +10,7 @@ public class PoolManager : MonoBehaviour
     private Dictionary<Type, object> _ClassPool = new Dictionary<Type, object>();
     private Dictionary<int, object> _GameObjectPool = new Dictionary<int, object>();
     private Dictionary<int,int> _instance2Prefab = new Dictionary<int, int>();
+    private readonly Dictionary<int, Coroutine> _delayRelease = new();
 
     private Transform root;
 
@@ -106,6 +107,22 @@ public class PoolManager : MonoBehaviour
 
         return obj;
     }
+    /// <summary>
+    /// 获取游戏对象（prefabI），首次调用自动创建对象池
+    /// </summary>
+    public T GetGameObject<T>(T prefab, int maxNum = 8) where T : Component
+    {
+        if (prefab == null) return null;
+
+        int prefabID = prefab.gameObject.GetInstanceID();
+
+        if (!_GameObjectPool.ContainsKey(prefabID))
+        {
+            CreateGameObjectPool(prefab, maxNum, 0);
+        }
+
+        return GetGameObject<T>(prefabID);
+    }
     ///<summary>
     /// 回收游戏对象
     /// </summary>
@@ -113,8 +130,15 @@ public class PoolManager : MonoBehaviour
     {
         int prefabID = -1;
         if (item == null || item.gameObject == null) return;
+        int id = item.gameObject.GetInstanceID();
 
-        if(!_instance2Prefab.TryGetValue(item.gameObject.GetInstanceID(), out prefabID))
+        if (_delayRelease.TryGetValue(id, out var routine))
+        {
+            StopCoroutine(routine);
+            _delayRelease.Remove(id);
+        }
+
+        if (!_instance2Prefab.TryGetValue(id, out prefabID))
         {
             Destroy(item.gameObject);
             return;
@@ -132,7 +156,36 @@ public class PoolManager : MonoBehaviour
         }
     }
 
-    
+    ///<summary>
+    /// 回收游戏对象(延时)
+    /// </summary>
+    public void ReleaseGameObject<T>(T item, float delay) where T : Component
+    {
+        if (item == null) return;
+
+        if (delay <= 0f)
+        {
+            ReleaseGameObject(item);
+            return;
+        }
+
+        int id = item.gameObject.GetInstanceID();
+        if (_delayRelease.TryGetValue(id, out var routine))
+        {
+            StopCoroutine(routine);
+        }
+        _delayRelease[id] = StartCoroutine(DelayRelease());
+
+        IEnumerator DelayRelease()
+        {
+            yield return new WaitForSeconds(delay);
+
+            _delayRelease.Remove(id);
+
+            if (item != null)
+                ReleaseGameObject(item);
+        }
+    }
     /// <summary>
     /// 释放所有内存资源
     /// </summary>

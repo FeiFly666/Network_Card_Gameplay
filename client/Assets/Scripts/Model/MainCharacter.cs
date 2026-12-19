@@ -14,7 +14,10 @@ namespace Assets.Scripts.Model
         private void Awake()
         {
             character = GetComponent<BattleCharacter>();
-            if(character != null )
+        }
+        private void OnEnable()
+        {
+            if (character != null)
             {
                 character.OnCharacterDead += SendPlayerLose;
             }

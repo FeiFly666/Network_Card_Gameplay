@@ -5,9 +5,10 @@
     "Description": "向敌人阵地轰出更大的光球，对全员造成伤害",
     "Type": 0,
     "TargetType": 3,
-    "Param": 1,
+    "Param": 3,
     "HitCount": 1,
     "Cost": 4,
+    "AttributeEffectID": "",
     "BuffID": null
   },
   "Character2_Skill": {
@@ -19,6 +20,7 @@
     "Param": 1,
     "HitCount": 2,
     "Cost": 4,
+    "AttributeEffectID": "",
     "BuffID": null
   },
   "Character4_Skill": {
@@ -30,6 +32,31 @@
     "Param": 4,
     "HitCount": 1,
     "Cost": 3,
+    "AttributeEffectID": "",
+    "BuffID": null
+  },
+  "Character3_Skill": {
+    "DataID": "Character3_Skill",
+    "Name": "雷罚",
+    "Description": "雷电从天而降攻击所有敌人",
+    "Type": 0,
+    "TargetType": 3,
+    "Param": 1,
+    "HitCount": 3,
+    "Cost": 4,
+    "AttributeEffectID": "",
+    "BuffID": null
+  },
+  "Character5_Skill": {
+    "DataID": "Character5_Skill",
+    "Name": "盾来",
+    "Description": "为己方所有角色增加护盾",
+    "Type": 2,
+    "TargetType": 4,
+    "Param": -2,
+    "HitCount": 3,
+    "Cost": 3,
+    "AttributeEffectID": "Character5SkillEffect",
     "BuffID": null
   }
 }

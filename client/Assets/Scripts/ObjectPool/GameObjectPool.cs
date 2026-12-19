@@ -41,6 +41,9 @@ namespace Assets.ObjectPool
         }
         public override void OnGet(T item)
         {
+            item.transform.localScale = prefab.transform.localScale;
+            item.transform.localRotation = prefab.transform.localRotation;
+
             item.gameObject.SetActive(true);
             if (item is IPoolable poolable)
                 poolable.OnSpawn();

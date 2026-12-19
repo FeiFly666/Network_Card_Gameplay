@@ -18,6 +18,12 @@ namespace Assets.Scripts.Model
 
         [SerializeField] private bool isWeaponOutBody = false;
 
+        private Quaternion originRotation;
+        private SpriteRenderer[] sprites;
+        private Color[] originColors;
+        private Transform originParent;
+        private bool isPlayingHit;
+
         private void Awake()
         {
             Init();
@@ -40,12 +46,13 @@ namespace Assets.Scripts.Model
         public virtual IEnumerator PlayHit()
         {
             if (characterRoot == null) yield break;
+            isPlayingHit = true;
 
-            Quaternion originRotation = characterRoot.transform.localRotation;
+            originRotation = characterRoot.transform.localRotation;
 
-            SpriteRenderer[] sprites = characterRoot.GetComponentsInChildren<SpriteRenderer>(true);
+            sprites = characterRoot.GetComponentsInChildren<SpriteRenderer>(true);
 
-            Color[] originColors = new Color[sprites.Length];
+            originColors = new Color[sprites.Length];
 
             for(int i = 0; i< sprites.Length; i++)
             {
@@ -59,9 +66,9 @@ namespace Assets.Scripts.Model
 
             Quaternion target = originRotation * Quaternion.Euler(0, 0, -backAngle * face);
 
-            Transform originParent = null;
+            originParent = null;
 
-            if(isWeaponOutBody)
+            if(isWeaponOutBody && weaponRoot != null)
             {
                 originParent = weaponRoot.transform.parent;
 
@@ -77,16 +84,29 @@ namespace Assets.Scripts.Model
                 yield return null;
             }
 
-            if(isWeaponOutBody)
+            RestoreHit();
+            
+            
+        }
+        public void RestoreHit()
+        {
+            if (!isPlayingHit) return;
+            isPlayingHit = false;
+
+            characterRoot.localRotation = originRotation;
+            if (isWeaponOutBody)
             {
                 weaponRoot.transform.SetParent(originParent);
             }
 
             for (int i = 0; i < sprites.Length; i++)
             {
-                sprites[i].color = originColors[i];
+                if (sprites[i] != null)
+                    sprites[i].color = originColors[i];
             }
-            
+            originParent = null;
+            sprites = null;
+            originColors = null;
         }
     }
 }

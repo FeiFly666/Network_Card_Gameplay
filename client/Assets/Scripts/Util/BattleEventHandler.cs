@@ -66,15 +66,7 @@ namespace Assets.Scripts.Util
         }
         private static void HandleCreateCharacterEvent(BattleEvent e)
         {
-            Character newCha = new Character();
-
-            newCha.ID = e.Id;
-            if (!DataManager.Instance.characterData.TryGetValue(e.dataID, out var Data))
-            {
-                return;
-            }
-            newCha.data = Data;
-            BattleCharacterManager.Instance.AddNewCharacter(newCha, e);
+            BattleCharacterManager.Instance.AddNewCharacter(e.Id, e.dataID, e.paramS, e.Param == 1);
         }
         private static void HandelRemoveCharacterEvent(BattleEvent e)
         {

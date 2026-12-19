@@ -228,5 +228,25 @@
     "Param": 1,
     "ParamStr": "",
     "Duration": 3
+  },
+  "Character5AttackEffect": {
+    "DataID": "Character5AttackEffect",
+    "Name": "",
+    "Description": "",
+    "ApplyType": 0,
+    "EffectType": 3,
+    "Param": 4,
+    "ParamStr": "",
+    "Duration": 0
+  },
+  "Character5SkillEffect": {
+    "DataID": "Character5SkillEffect",
+    "Name": "",
+    "Description": "",
+    "ApplyType": 0,
+    "EffectType": 3,
+    "Param": 2,
+    "ParamStr": "",
+    "Duration": 0
   }
 }

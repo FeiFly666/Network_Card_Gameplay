@@ -7,6 +7,7 @@ using UnityEngine;
 using TMPro;
 using Assets.Scripts.Model;
 using Assets.ObjectPool;
+using UnityEngine.UI;
 
 namespace Assets.Scripts.UI.Characters
 {
@@ -14,9 +15,15 @@ namespace Assets.Scripts.UI.Characters
     {
         [SerializeField] private TMP_Text hp;
         [SerializeField] private TMP_Text defense;
+        [SerializeField] private Image shieldImg;
+
+        [SerializeField] private Sprite normalShield;
+        [SerializeField] private Sprite goldShield;
 
         private BattleCharacter owner;
         private RectTransform rTransfrom;
+
+        private bool isShowGold = false;
         private void Awake()
         {
             rTransfrom = GetComponent<RectTransform>();
@@ -25,6 +32,10 @@ namespace Assets.Scripts.UI.Characters
         {
             if(owner != null)
             {
+                isShowGold = false;
+                shieldImg.overrideSprite = normalShield;
+                shieldImg.SetNativeSize();
+
                 gameObject.SetActive(true);
             }
         }
@@ -46,6 +57,19 @@ namespace Assets.Scripts.UI.Characters
         {
             hp.text = owner.character.CurHP.ToString();
             defense.text = owner.character.CurDEF.ToString();
+
+            if(owner.character.isDefend && !isShowGold)
+            {
+                isShowGold = true;
+                shieldImg.overrideSprite = goldShield;
+                shieldImg.SetNativeSize();
+            }
+            else if(!owner.character.isDefend && isShowGold)
+            {
+                isShowGold = false;
+                shieldImg.overrideSprite = normalShield;
+                shieldImg.SetNativeSize();
+            }
         }
         public override void ClearOwner()
         {
